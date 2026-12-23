@@ -2,12 +2,12 @@
 
 [Paper (PDF)](paper/connected-squares.pdf) · [Statements with proofs: `Check.lean`](Check.lean) · [Statements only: `Challenge.lean`](Challenge.lean) · [Provenance](formalization.yaml) · [Hexagon 2612.06334](https://hexagonmath.org/2612.06334) · [Diderot](https://projectdiderot.com/papers/705c3b79-63bf-4c93-80a6-49fad7255dd0)
 
-The paper here is version 3, with the exact value 18. Versions 1 and 2 had the bounds 17 and 24.
+The paper here is version 4. Version 3 had the exact value 18 first, and versions 1 and 2 the bounds 17 and 24. New in version 4: Lean also proves that the sides of the squares are parallel.
 
 The plane can be tiled with exactly one square of each side 1, 2, 3, … Frederick and James Henle proved this in 2008. In [2015](https://www.squaring.net/sq/stp/113.pdf#page=16) they asked whether such a tiling can keep its small squares together, so that for every *n* the squares 1, …, *n* form a connected set. It cannot. One can get as far as 18.
 
-**Theorem 1.** If the squares of sides 1, …, 19 occur in a tiling of the plane by squares with parallel
-sides and different integer side lengths, then for some n ≤ 19 the squares 1, …, n are not
+**Theorem 1.** If the squares of sides 1, …, 19 occur in a tiling of the plane by squares with
+different integer side lengths, in any position, then for some n ≤ 19 the squares 1, …, n are not
 connected, even if touching at a corner counts.
 
 **Theorem 2.** There is a tiling of the plane with exactly one square of each side 1, 2, 3, … in which, for every
@@ -15,24 +15,28 @@ connected, even if touching at a corner counts.
 
 So the largest *n* for which 1, …, *k* can be connected for all *k* ≤ *n* in one tiling is 18.
 
-Lean has checked both theorems as they stand here. The paper also proves, on paper only, that the squares of such a tiling always have parallel sides, so Theorem 1 holds without that assumption.
+Lean has checked both theorems as they stand here.
 
 ## What Lean checks
 
-`Check.lean` states the theorems in plain terms, with Mathlib definitions only, and prints the axioms (`propext`, `Classical.choice`, `Quot.sound`). All names are in the namespace `ConnectedPrefixes`.
+`Check.lean` states the theorems in plain terms, with Mathlib definitions only, and prints the axioms (`propext`, `Classical.choice`, `Quot.sound`). In the namespace `TiltedPrefixes` every square may be turned by any angle; in `ConnectedPrefixes` the sides are parallel to the axes.
 
 | Lean name | Statement |
 |---|---|
-| `not_connected` | Theorem 1. The squares have sides parallel to the axes, different positive integer sides and arbitrary real positions, and they tile the whole plane. The sides 1, …, 19 occur; larger sides may be missing. Two squares are in contact if they have a common point. |
-| `not_connected_by_segments` | The same if contact means a common segment of positive length. |
-| `union_not_connected` | The same for the union of the squares 1, …, *n* as a subset of the plane. |
-| `eighteen_connected` | Theorem 2. All corners of the tiling have integer coordinates. |
+| `TiltedPrefixes.parallel_sides` | In a tiling of the plane by squares with different positive integer sides, any two angles differ by a multiple of 90°. |
+| `TiltedPrefixes.not_connected` | Theorem 1. The squares have different positive integer sides, arbitrary real positions and arbitrary angles, and they tile the whole plane. The sides 1, …, 19 occur; larger sides may be missing. Two squares are in contact if they have a common point. |
+| `TiltedPrefixes.not_connected_by_segments` | The same if contact means a common segment of positive length. |
+| `TiltedPrefixes.union_not_connected` | The same for the union of the squares 1, …, *n* as a subset of the plane. |
+| `ConnectedPrefixes.not_connected`, `not_connected_by_segments`, `union_not_connected` | The last three for squares with sides parallel to the axes, as in version 3. |
+| `ConnectedPrefixes.eighteen_connected` | Theorem 2. All corners of the tiling have integer coordinates. |
 
 ## The Lean proof
 
 It follows the paper, with the differences listed in Section 5 there.
 
-Theorem 1, in `ConnectedSquares/`:
+Parallel sides, in `ParallelSides/`: two squares that share a point which is a corner of neither have opposite sides there, so they are parallel. There are countably many corners, and the plane without a countable set is connected.
+
+Theorem 1 for parallel sides, in `ConnectedSquares/`:
 
 1. `Reduction.lean`: rounding down all coordinates keeps the tiling and all contacts, so integer
    positions are enough. By symmetry the square 2 has two positions relative to the square 1.
@@ -60,7 +64,7 @@ export PATH="$(lean --print-prefix)/bin:$PATH"   # Comparator needs nanoda_bin f
 lake comparator --config comparator.json   # Challenge.lean against Check.lean
 ```
 
-Lean and Mathlib are pinned at 4.37.1, and every file is a Lean module. On our own machine all files of this project were compiled anew, with Mathlib already built. That took about 13 minutes and at most 2.8 GB of memory. Comparator compared the four statements in `Challenge.lean` with `Check.lean` and accepted the proofs with Lean's own kernel. That run left out the independent checker NanoDa, which `comparator.json` switches on; NanoDa and con-ron have not been run on this version.
+Lean and Mathlib are pinned at 4.37.1, and every file is a Lean module. On our own machine all files of this project were compiled anew, with Mathlib already built. That took about 7 minutes and at most 3.3 GB of memory. Comparator compared the eight statements in `Challenge.lean` with `Check.lean` and accepted the proofs with Lean's own kernel (8 minutes, 4.6 GB). That run left out NanoDa, which `comparator.json` switches on; NanoDa and con-ron have not been run on this version.
 
 The certificates are included. They can be generated again:
 
@@ -88,7 +92,7 @@ To build the paper, run `pdflatex connected-squares.tex` twice in `paper/`.
 - [Every triangle twice](https://github.com/Sinity/triangle-tilings): the plane tiled by equilateral triangles of sides 1, 2, 3, …, each side exactly twice.
 - [Consecutive squares in disjoint rectangles](https://github.com/Sinity/consecutive-squares): for every large *n* the squares 1, …, *n* can be split into at least two groups, each of at least two squares that tile a rectangle.
 - [Odd tiles in a perfect squared square](https://github.com/Sinity/odd-tiles): if the sides have gcd 1, at least eight tiles are odd, and at least nine if the side of the square is odd.
-- [The tile gcd of perfect squared squares](https://github.com/Sinity/tile-gcd): deleting up to seven tiles never changes the gcd of the sides.
+- [The tile gcd of perfect squared squares](https://github.com/Sinity/tile-gcd): how deleting a few tiles can change the gcd of the sides.
 
 ## Contributions
 

@@ -3,20 +3,21 @@ version: "v0.4"
 project:
   name: "The small squares cannot stay together"
   description: >-
-    Consider tilings of the whole plane by squares with sides parallel to the
-    axes, whose side lengths are different positive integers and whose corners
-    may have arbitrary real coordinates. If the sides 1, 2, ..., 19 all occur
+    Consider tilings of the whole plane by squares whose side lengths are
+    different positive integers. The squares may lie at any real positions and
+    may be turned by any angles. If the sides 1, 2, ..., 19 all occur
     in such a tiling (larger sides may be missing), then for some n with
     1 <= n <= 19 the squares 1, ..., n are not connected, even if two squares
     with only a common corner count as being in contact. The same holds if
     contact means a common segment of positive length, and for the union of
-    the closed squares 1, ..., n as a subset of the plane. In the other
+    the closed squares 1, ..., n as a subset of the plane. The first
+    step shows that the sides of all squares are parallel. In the other
     direction there is a tiling of the plane with exactly one square of each
     side 1, 2, 3, ..., with all corners at integer points, in which for every
     n <= 18 the squares 1, ..., n are connected along segments of positive
     length. Connected means that any two of the squares 1, ..., n are joined
     by a chain of squares from 1, ..., n in which neighbours are in contact.
-    The first part is a finite search whose 25 certificates are checked by
+    For parallel sides the first part is a finite search whose 25 certificates are checked by
     evaluation in the kernel.
   authors: ["Sinity"]
   responsible_maintainers: ["Sinity"]
@@ -37,7 +38,7 @@ sources:
     type: paper
     relationship: formalizes
     id: "https://hexagonmath.org/2612.06334"
-    note: "The paper of this project, also in paper/. Its Theorems 1 and 2 are formalized, Theorem 1 for squares with parallel sides."
+    note: "The paper of this project, also in paper/. Its Theorems 1 and 2 are formalized completely."
   - title: "Squaring and not squaring one or more planes"
     authors: ["Frederick V. Henle", "James M. Henle"]
     type: paper
@@ -58,11 +59,11 @@ sources:
     note: "Source of the filling lemma (Lemma 1)."
 status:
   scope: >-
-    The four statements in comparator.json, which are Theorems 1 and 2 of the
-    paper and two variants of Theorem 1, for squares with parallel sides. Not
-    covered: the proof in Section 1 of the paper that all squares of the tiling
-    are parallel, and the paper's own search programs with the remark that the
-    first 18 squares can lie in only one way.
+    The eight statements in comparator.json: Theorems 1 and 2 of the paper, two
+    variants of Theorem 1, the same three statements for squares with sides
+    parallel to the axes, and the theorem that all sides are parallel. Not
+    covered: the paper's own search programs with the remark that the first 18
+    squares can lie in only one way.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -84,14 +85,30 @@ fidelity:
     Squares are named by their sides, so no side can occur twice. A tiling is
     a set of sides with a position for each: the closed squares cover the
     plane and their interiors are disjoint. In Theorem 2 the positions are
-    integers.
+    integers. A turned square is given by one corner, its side and an angle.
 review:
   status: agent-reviewed
   reviewers: ["Anthropic Claude agents"]
   notes: "No human mathematical review is claimed."
 alignment:
-  namespace: "ConnectedPrefixes"
+  namespace: "ConnectedPrefixes, TiltedPrefixes"
   statements:
+    - source: "paper, Section 1, parallel sides"
+      lean: "TiltedPrefixes.parallel_sides"
+      module: "Check"
+      status: proved
+    - source: "paper, Theorem 1"
+      lean: "TiltedPrefixes.not_connected"
+      module: "Check"
+      status: proved
+    - source: "paper, Theorem 1, contact along segments"
+      lean: "TiltedPrefixes.not_connected_by_segments"
+      module: "Check"
+      status: proved
+    - source: "paper, Theorem 1, union of the squares as a set"
+      lean: "TiltedPrefixes.union_not_connected"
+      module: "Check"
+      status: proved
     - source: "paper, Theorem 1 (parallel sides)"
       lean: "ConnectedPrefixes.not_connected"
       module: "Check"

@@ -2,12 +2,14 @@ module
 
 public import ConnectedPlane.Start
 public import ConnectedSquares
+public import ParallelSides.Squares
 
 /-!
 # Connected prefixes: the verified statements
 
 The theorems are written out here, so that no definition from the proof has to be trusted.
-All squares have sides parallel to the axes; nothing is claimed about tilted squares.
+In `ConnectedPrefixes` all squares have sides parallel to the axes; in `TiltedPrefixes` they may be
+turned by any angles.
 Squares are named by their sides, so no side occurs twice. Positions are real numbers.
 -/
 
@@ -67,7 +69,79 @@ theorem eighteen_connected : ∃ x y : ℕ → ℤ,
 
 end ConnectedPrefixes
 
+/-! ### Squares in any position -/
+
+namespace TiltedPrefixes
+open Set
+open ConnectedPrefixes (Connected)
+
+/-- The closed square of side `n` with one corner at `(x n, y n)`, turned about this corner by the
+angle `θ n`. -/
+def square (x y θ : ℕ → ℝ) (n : ℕ) : Set (ℝ × ℝ) :=
+  {p | ∃ s ∈ Icc (0 : ℝ) n, ∃ t ∈ Icc (0 : ℝ) n,
+    p = (x n + s * Real.cos (θ n) - t * Real.sin (θ n),
+      y n + s * Real.sin (θ n) + t * Real.cos (θ n))}
+
+/-- One square of each side `n ∈ S` tile the plane: the closed squares cover it, and their
+interiors are disjoint. -/
+def Tiles (S : Set ℕ) (x y θ : ℕ → ℝ) : Prop :=
+  (∀ n ∈ S, 0 < n) ∧ ⋃ n ∈ S, square x y θ n = univ ∧
+    ∀ m ∈ S, ∀ n ∈ S, m ≠ n → Disjoint (interior (square x y θ m)) (interior (square x y θ n))
+
+variable {S : Set ℕ} {x y θ : ℕ → ℝ}
+
+/-- **Parallel sides.** In a tiling of the plane by squares with different positive integer sides,
+turned by any angles, any two angles differ by a multiple of a quarter turn. -/
+theorem parallel_sides (h : Tiles S x y θ) : ∀ m ∈ S, ∀ n ∈ S,
+    ∃ k : ℤ, θ m - θ n = k * (Real.pi / 2) := by
+  intro m hm n hn
+  obtain ⟨k, hk⟩ := Real.sin_eq_zero_iff.1 (TiltedSquares.Tiles.parallel h hm hn)
+  exact ⟨k, by linarith⟩
+
+/-- **Main theorem.** If the sides `1, …, 19` occur in a tiling of the plane by different squares in
+any position, then the squares `1, …, n` are disconnected for some `n ≤ 19`. Here two squares are in
+contact if they have a common point; a common corner is enough. -/
+theorem not_connected (h : Tiles S x y θ) (hS : ∀ n ∈ Icc 1 19, n ∈ S) :
+    ∃ n ∈ Icc 1 19, ¬Connected (fun a b => (square x y θ a ∩ square x y θ b).Nonempty) n := by
+  obtain ⟨e, x', y', h', he⟩ := TiltedSquares.Tiles.exists_isTiling h ⟨1, hS 1 (by simp)⟩
+  obtain ⟨n, hn, H⟩ := h'.exists_not_connected hS
+  refine ⟨n, hn, fun hc => H fun i hi j hj => ?_⟩
+  have mem : ∀ a ∈ Icc 1 n, a ∈ S := fun a ha => hS a ⟨ha.1, ha.2.trans hn.2⟩
+  refine (hc i hi j hj).lift id fun a b hab => ⟨hab.1, hab.2.1, ?_⟩
+  change (ConnectedSquares.square x' y' a ∩ ConnectedSquares.square x' y' b).Nonempty
+  rw [← he a (mem a hab.1), ← he b (mem b hab.2.1), ← image_inter e.injective]
+  exact hab.2.2.image e
+
+/-- The same if contact means a common segment of positive length. -/
+theorem not_connected_by_segments (h : Tiles S x y θ) (hS : ∀ n ∈ Icc 1 19, n ∈ S) :
+    ∃ n ∈ Icc 1 19, ¬Connected
+      (fun a b => ∃ p q : ℝ × ℝ, p ≠ q ∧ segment ℝ p q ⊆ square x y θ a ∩ square x y θ b) n := by
+  obtain ⟨n, hn, H⟩ := not_connected h hS
+  refine ⟨n, hn, fun hc => H fun i hi j hj => (hc i hi j hj).lift id ?_⟩
+  rintro a b ⟨ha, hb, p, q, -, hpq⟩
+  exact ⟨ha, hb, p, hpq (left_mem_segment ℝ p q)⟩
+
+/-- The same in terms of topology: for some `n ≤ 19` the union of the closed squares `1, …, n` is
+not a connected set. -/
+theorem union_not_connected (h : Tiles S x y θ) (hS : ∀ n ∈ Icc 1 19, n ∈ S) :
+    ∃ n ∈ Icc 1 19, ¬IsConnected (⋃ i ∈ Icc 1 n, square x y θ i) := by
+  obtain ⟨e, x', y', h', he⟩ := TiltedSquares.Tiles.exists_isTiling h ⟨1, hS 1 (by simp)⟩
+  obtain ⟨n, hn, H⟩ := h'.exists_not_isConnected hS
+  refine ⟨n, hn, fun hc => H ?_⟩
+  have := hc.image e e.continuous.continuousOn
+  rw [image_iUnion₂] at this
+  have hu : ⋃ i ∈ Icc 1 n, e '' square x y θ i =
+      ⋃ i ∈ Icc 1 n, ConnectedSquares.square x' y' i :=
+    iUnion₂_congr fun i hi => he i (hS i ⟨hi.1, hi.2.trans hn.2⟩)
+  rwa [hu] at this
+
+end TiltedPrefixes
+
 #print axioms ConnectedPrefixes.not_connected
 #print axioms ConnectedPrefixes.not_connected_by_segments
 #print axioms ConnectedPrefixes.union_not_connected
 #print axioms ConnectedPrefixes.eighteen_connected
+#print axioms TiltedPrefixes.parallel_sides
+#print axioms TiltedPrefixes.not_connected
+#print axioms TiltedPrefixes.not_connected_by_segments
+#print axioms TiltedPrefixes.union_not_connected

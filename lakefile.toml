@@ -1,6 +1,6 @@
 name = "ConnectedSquares"
 version = "0.1.0"
-defaultTargets = ["Challenge", "ConnectedSquares", "ConnectedPlane", "Check"]
+defaultTargets = ["Challenge", "ConnectedSquares", "ConnectedPlane", "ParallelSides", "Check"]
 moreLeanArgs = ["-j2"]
 
 [[require]]
@@ -14,6 +14,10 @@ name = "ConnectedSquares"
 [[lean_lib]]
 name = "ConnectedPlane"
 globs = ["ConnectedPlane.+"]
+
+[[lean_lib]]
+name = "ParallelSides"
+globs = ["ParallelSides.+"]
 
 # Copies from github.com/Sinity/one-square-of-each-size, see NOTICE.
 [[lean_lib]]
