@@ -1,6 +1,8 @@
 # The small squares cannot stay together
 
-[Paper (PDF)](paper/connected-squares.pdf) · [Statements with proofs: `Check.lean`](Check.lean) · [Statements only: `Challenge.lean`](Challenge.lean) · [Provenance](formalization.yaml) · [Hexagon 2612.06334](https://hexagonmath.org/2612.06334) · [Diderot](https://projectdiderot.com/papers/40972a56-49f7-492b-84b0-b17041c073fe)
+[Paper (PDF)](paper/connected-squares.pdf) · [Statements with proofs: `Check.lean`](Check.lean) · [Statements only: `Challenge.lean`](Challenge.lean) · [Provenance](formalization.yaml) · [Hexagon 2612.06334](https://hexagonmath.org/2612.06334) · [Diderot](https://projectdiderot.com/papers/86f27b44-e474-49a6-bf80-5d44a7e58c04)
+
+Diderot has version 2 of the paper, Hexagon version 1 until version 2 appears there.
 
 The plane can be tiled with exactly one square of each side 1, 2, 3, … Frederick and James Henle proved this in 2008. In [2015](https://www.squaring.net/sq/stp/113.pdf#page=16) they asked whether such a tiling can keep its small squares together, so that for every *n* the squares 1, …, *n* form a connected set. It cannot.
 
@@ -52,7 +54,7 @@ lake build                                 # prints the axiom report from Check.
 lake comparator --config comparator.json   # Challenge.lean against Check.lean
 ```
 
-Lean and Mathlib are pinned at 4.37.1, and every file is a Lean module. The build takes about 8 minutes and 4 GB of memory after Mathlib is available. We built the project from a fresh clone in an empty directory on our own machine. Comparator and the independent checkers NanoDa and con-ron have not been run yet.
+Lean and Mathlib are pinned at 4.37.1, and every file is a Lean module. The build takes about 8 minutes and 4 GB of memory after Mathlib is available. We built the project from a fresh clone in an empty directory on our own machine. Comparator compared `Challenge.lean` with `Check.lean` and accepted all four theorems with Lean's own kernel. The independent checkers NanoDa and con-ron accepted the same four, with everything they depend on. All these runs were made on our own machine.
 
 The certificates are included. They can be generated again:
 
