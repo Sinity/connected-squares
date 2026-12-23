@@ -1,0 +1,12 @@
+The small squares cannot stay together
+Author: Sinity
+
+The whole repository, including the paper, is licensed under the Apache License, Version 2.0.
+See LICENSE.
+
+The author also makes the paper (paper/connected-squares.tex and .pdf) available under the
+Creative Commons Attribution 4.0 International licence (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/. This is an additional permission;
+the Apache License applies to these files as well.
+
+The files in ConnectedSquares/Data are written by the programs in scripts/.

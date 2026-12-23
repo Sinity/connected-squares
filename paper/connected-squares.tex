@@ -1,0 +1,107 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{sinity-paper}
+\hypersetup{pdftitle={The small squares cannot stay together},pdfsubject={Connected prefixes in tilings of the plane by different squares},
+  pdfkeywords={square tilings, squared squares, Henle and Henle, computer-assisted proof, Lean}}
+\newcommand{\hhb}{https://www.squaring.net/sq/stp/113.pdf}
+\field{TILINGS}\shorttitle{The small squares cannot stay together}\version{Version 1}\paperdate{23 December 2026}
+\footlinks{\href{\hhb\#page=16}{A question of Henle and Henle}\slashsep\hyperref[sec:5]{What is verified}}
+\begin{document}
+\papertitle[27]{The small squares\\ cannot stay together}{Research directed by Sinity. AI systems developed the proofs, code and exposition.}
+
+The plane can be tiled with exactly one square of each side $1,2,3,\dots$. Frederick and James Henle proved this in 2008~\cite{1}. In 2015 they asked whether such a tiling can
+also keep its small squares together~\cite[Section 5]{2}: ``Is there an $\mathbb N$-tiling $T$ such that for all $n$, the squares $1,2,\dots,n$ in $T$ form a connected subset?'' They added: ``That seems unlikely.'' They were right.
+
+\thmbox{THEOREM 1}{In every tiling of the plane by squares with parallel sides and different integer side lengths in which the sides $1,2,\dots,25$ occur, there is an $n\le25$ such that the
+squares $1,\dots,n$ do not form a connected set.\leanend{not_connected}}
+
+Here contact at a corner already counts as connected, so the theorem also holds if contact along a segment is required. The squares may lie at arbitrary real positions, and larger sides may be missing. Theorem~1 has been checked completely in the proof assistant Lean: the proof
+reduces the statement to a finite search, and Lean has checked the certificates that the search leaves. In the other direction, one can keep $17$ squares together.
+
+\stmt{THEOREM 2}
+There is a tiling of the plane with exactly one square of each side $1,2,3,\dots$ in which the squares $1,\dots,n$ are connected along segments for every $n\le17$.\flushend{\footnotesize\color{clay}\sffamily [the example is checked in Lean, its completion to the plane is quoted from~{\cite{2}}]}
+
+\fig{1}{\input{fig17}}{The squares $1$ to $17$ (dark) in the tiling of Theorem~2, drawn to scale; the square of side~$1$ is the small one at the left end of the $4$. Every dark square except the first shares a segment
+with a smaller one. The picture shows the centre of an L-shaped region that consists of $58$ different squares.}
+
+So there is a largest $n$ for which all of the sets $\{1\},\{1,2\},\dots,\{1,\dots,n\}$ can be connected in one tiling, and it lies between $17$ and $24$. The upper bound $24$ is proved in Lean. The lower bound $17$ rests in part on a lemma of Henle and Henle.
+
+\parttitle{1}{Integer positions are enough}
+Denote the lower left corner of the square of side $s$ by $(x_s,y_s)$. Suppose that a tiling contains the sides $1,\dots,25$ and that $1,\dots,n$ are connected for every $n\le25$. Then each of the squares $2,\dots,25$ touches a smaller one.
+
+\stmt{LEMMA 3}
+If each corner $(x_s,y_s)$ is replaced by $(\lfloor x_s\rfloor,\lfloor y_s\rfloor)$, the squares again tile the plane, and squares that touched still touch.\upr
+\pf The half-open squares $(x_s,x_s+s]\times(y_s,y_s+s]$ cover every point of the plane exactly once. For an integer $i$ we have $x_s<i+1\le x_s+s$ exactly if $\lfloor x_s\rfloor\le i<\lfloor x_s\rfloor+s$. So the point $(i+1,j+1)$ lies in the half-open square of side $s$ exactly
+if the unit cell with lower left corner $(i,j)$ lies in the moved square. Hence every cell lies in exactly one moved square. Two closed squares of sides $s$ and $t$ touch or overlap exactly if $x_s\le x_t+t$, $x_t\le x_s+s$ and the same holds for $y$. These inequalities survive rounding down, because $s$ and $t$ are integers. \pmark
+
+Two squares that share a segment may share only a corner after rounding. This is why the search has to allow contact at corners.
+
+\parttitle{2}{Corners and lower bounds}
+We now work with unit cells. A \emph{state} consists of some placed squares, among them all of the sides $1,\dots,m-1$, and of some \emph{corners} with lower bounds. A corner is a cell that is not covered by a placed square, but whose left or right neighbour and whose upper or lower neighbour are.
+The tile on this cell cannot contain either neighbour, so it has a corner of its own there, and it extends away from both neighbours. Its side is at least $m$, since smaller sides are already placed. The state records a lower bound $b\ge m$ for this side.
+
+\fig{2}{\begin{tikzpicture}[x=5.6mm,y=5.6mm,font=\sffamily\small]
+  \filldraw[fill=jade!80,draw=white,line width=.8pt] (0,0) rectangle ++(4,4) (4,0) rectangle ++(3,3) (7,0) rectangle ++(5,5);
+  \foreach \x/\y/\s in {2/2/4,5.5/1.5/3,9.5/2.5/5}{\node[text=white,font=\sffamily\bfseries] at (\x,\y) {\s};}
+  \draw[clay,line width=1pt,densely dashed] (4,3) rectangle ++(6,6);
+  \fill[clay!55] (4,3) rectangle ++(1,1);
+  \node[text=clay] at (7,7.6) {side at least $6$};
+  \draw[muted,line width=.5pt,<->] (4,3.45)++(1.15,0)--(7,3.45);
+\end{tikzpicture}}{A dead end. The squares $1$ to $5$ are used, and $3$, $4$, $5$ stand side by side. The coloured cell above the $3$ is a corner, so its tile has side at least $6$ and extends up and to the right. But then it runs into the~$5$.}
+
+The proof uses the following rules. Each one is immediate from the fact that the tiles do not overlap and have different sides.
+
+\entry{1}{\bd{Contradictions.} The state is impossible if the tile at a corner, with its lower bound as side, meets a placed square, or if the tiles at two corners meet and cannot be the same tile.}
+\entry{2}{\bd{Raising a bound.} The tile at a corner has side exactly $b$ or at least $b+1$. In the first case it is placed. This case is impossible if the side $b$ is already placed somewhere else.}
+\entry{3}{\bd{The next square.} If the side $m$ is not placed yet, it touches one of $1,\dots,m-1$. There are finitely many positions, and each one either meets a placed square or a tile at a corner, or gives a new state.}
+\entry{4}{\bd{Contact.} If the side $m$ is placed but touches none of $1,\dots,m-1$, the state is impossible. Otherwise $m$ grows by one.}
+
+A square of side $s$ can be large, but it is never excluded for its size alone. The rules only use lower bounds.
+
+\parttitle{3}{The search}
+By symmetry the square of side $2$ has two positions relative to the unit square: it touches it along a segment or at a corner. Starting from these two states, the rules lead to a contradiction in every branch before the square $25$ can be placed in contact with a smaller one. This proves Theorem~1.
+
+The search was written as a program that records the rule used at each step. The record is cut into $1{,}277$ certificates. A small checker, written and proved correct in Lean, reads them and accepts each one. So the program that found the refutation does not have to be trusted.
+
+Two other programs, with separately written code, had searched for the same contradiction with weaker rules. Both end at $n=31$. With the rules above, one program finds $6$ states left at $n=24$; this count is not part of the Lean proof. The $6$ states do not show that $24$ squares can stay together: a state that survives the rules may still not extend to a tiling of the plane.
+
+\parttitle{4}{Seventeen squares that stay together}
+
+\textit{Proof of Theorem 2.}\ The list below gives $58$ different squares, shown in Figure~3. Among them are $1,\dots,17$, and each of $2,\dots,17$ shares a segment with a smaller one. They lie without overlap in the rectangle $[-1453,602]\times[-757,786]$, outside its lower right corner $(525,602]\times[-757,163)$. Their total area is the area of this L-shaped region, so they fill it. Lean has checked all these facts about the list.
+
+It remains to complete the region to a tiling of the plane, and here we use the method of Henle and Henle. They proved that an L-shaped region tiled by different squares can be surrounded by larger different squares so that a rectangle results \href{\hhb\#page=4}{[2, Lemma~2.2]}. Next to this rectangle put the smallest square not used so far, in turn on its right, upper, left and lower side. This square is shorter than the side it is put on, so the outline is again an~L, and it is completed in the same way.
+The rectangles grow in all four directions and cover the plane. No side is used twice, because the added squares are larger than all earlier ones, and every side is used, because the smallest missing one always comes next. This is how Henle and Henle tile the plane with one square of each side~\cite{1,2}. \pmark
+
+\fig{3}{\input{fig-ell}}{The $58$ squares of Theorem~2, drawn to scale. They fill a rectangle of $2055\times1543$ except for its lower right corner (dashed), a gap of $77\times920$. The small frame shows the part that Figure~1 enlarges. Sides above $100$ are labelled.}
+
+{\small\raggedright\emergencystretch=3em \input{list}\par}
+
+Here $s\,@\,x,y$ is the square of side $s$ with lower left corner $(x,y)$. The example was found by a beam search that adds larger squares to a connected set until the outline is an~L. For $18$, $19$, $20$, $22$ and $24$ squares the same search did not finish. This is no evidence of an obstruction.
+
+\subsection*{Open questions}
+What is the largest $n$ for which Theorem~2 holds? Is there a tiling with one square of each side in which $1,\dots,n$ are connected for infinitely many $n$, or for all $n$ from some point on? Theorem~1 does not answer this: after the first failure the next squares may lie far apart, and the search says nothing about them. A set of small squares has to leave an outside that larger
+squares can fill, and one small square on a long straight side already spoils this, because the space above it is then a gap of its own width.
+
+The small squares can be kept \emph{close} together, however. There is a tiling with one square of each side in which, for every $n$, the squares $1,\dots,n$ lie in a square of side $O(n^{37/24})$ \cite[Theorem~4]{3}. Between them lie large ones.
+
+\parttitle{5}{What is verified}
+Lean~4 with Mathlib has checked Theorem~1 completely, for squares at real positions. The file \lean{Check.lean} states it with closed squares in the plane and repeats all definitions, so that the statement can be read without the rest.
+\begin{leantable}
+\lean{not_connected}&Theorem 1\\
+\lean{not_connected_by_segments}&segment contact\\
+\lean{union_not_connected}&union as a set\\
+\lean{ell_sides ell_mem ell_apart ell_area ell_connected}&Theorem 2, the list\\
+\end{leantable}
+The facts about the list are in \lean{ConnectedSquares/Example.lean}. All of these statements depend only on the standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. In particular the certificates are evaluated by the kernel of Lean and not by compiled code.
+
+\textbf{Not in Lean.} The last step of Theorem~2, from the L-shaped region to the plane, rests on \href{\hhb\#page=4}{[2, Lemma~2.2]}, which we quote. So the bound $24$ is completely verified, and the bound $17$ only up to this step.
+
+\textbf{How to reproduce it.} Lean files and paper are at \href{https://github.com/Sinity/connected-squares}{\mbox{github.com/Sinity/connected-squares}}. \texttt{lake build} checks everything, in about $7$ minutes and with $2$\,GB of memory once Mathlib is available. The certificates are part of the project, together with the program that writes them. Comparator and independent proof checkers other than Lean's own kernel have not been run yet for this version. A short program, \lean{paper/figures.py}, checks the list of Theorem~2 once more and draws Figure~3.
+
+\textbf{Earlier work.} We searched the web and OpenAlex and found no answer to the question since 2015. OpenAlex lists two papers that cite~\cite{2}; neither treats connectedness. We did not search MathSciNet. A search cannot prove that there is no earlier answer.
+
+\references
+\bibentry{1}{Frederick V. Henle and James M. Henle. \href{https://www.squaring.net/sq/stp/stp.pdf}{\emph{Squaring the plane}}. Amer.\ Math.\ Monthly \textbf{115} (2008), 3--12.}
+\bibentry{2}{Frederick V. Henle and James M. Henle. \href{\hhb}{\emph{Squaring and not squaring one or more planes}}. Online J. Anal.\ Comb.\ \textbf{10} (2015).}
+\bibentry{3}{Sinity. \href{https://github.com/Sinity/one-square-of-each-size}{\emph{One square of each size}}. \href{https://hexagonmath.org/2612.06070}{Hexagon 2612.06070} (2026), with Lean proof.}
+\provenance{Sinity selected and directed this research project. AI systems found the proof, wrote the programs, the Lean code and this text. No human mathematical review is claimed.}
+\end{document}
