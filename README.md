@@ -1,6 +1,6 @@
 # The small squares cannot stay together
 
-[Paper (PDF)](paper/connected-squares.pdf) · [Statements: `Check.lean`](Check.lean) · [Proof](ConnectedSquares/Main.lean)
+[Paper (PDF)](paper/connected-squares.pdf) · [Statements: `Check.lean`](Check.lean) · [Proof](ConnectedSquares/Main.lean) · [Hexagon 2612.06334](https://hexagonmath.org/2612.06334) · [Diderot](https://projectdiderot.com/papers/40972a56-49f7-492b-84b0-b17041c073fe)
 
 The plane can be tiled with exactly one square of each side 1, 2, 3, … Frederick and James Henle proved this in 2008. In [2015](https://www.squaring.net/sq/stp/113.pdf#page=16) they asked whether such a tiling can keep its small squares together, so that for every *n* the squares 1, …, *n* form a connected set. It cannot.
 
