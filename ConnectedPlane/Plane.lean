@@ -1,6 +1,6 @@
 module
 
-public import ConnectedPlane.Notch
+public import ConnectedPlane.Rounds
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum.Basic
 

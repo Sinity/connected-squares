@@ -1,6 +1,6 @@
 """Write the output of certificates.cc as Lean files.
 
-Usage: write_pieces.py PIECES DIR PER_FILE
+Usage: write_pieces.py K PIECES DIR PER_FILE
 
 Piece i becomes a definition `s<i>` of its state and a theorem `p<i>`, which says that
 `run` accepts its certificate when the states of the pieces it uses are given. `Pieces.lean`
@@ -33,8 +33,9 @@ def wrap(text, indent):
     return "\n".join(out + [line.rstrip()])
 
 
-pieces = [l.split() for l in open(sys.argv[1])]
-folder, per_file = sys.argv[2], int(sys.argv[3])
+K = sys.argv[1]
+pieces = [l.split() for l in open(sys.argv[2])]
+folder, per_file = sys.argv[3], int(sys.argv[4])
 data = os.path.join(folder, "Data")
 os.makedirs(data, exist_ok=True)
 for name in os.listdir(data):
@@ -61,7 +62,7 @@ for k, part in enumerate(files):
                 f"part {k}\n\n{note}\n-/\n\n{head}\n")
         for i, _, _, _, uses, cert in part:
             hyps = "" if uses == "-" else ", ".join("s" + j for j in uses.split(","))
-            f.write(f"theorem p{i} :\n{wrap(f'run 25 [{hyps}]', '    ')}\n"
+            f.write(f"theorem p{i} :\n{wrap(f'run {K} [{hyps}]', '    ')}\n"
                     f"    10000 s{i}.m s{i}.sq s{i}.cs\n    {cert} = some 0 := by\n"
                     "  decide +kernel\n")
         f.write("\nend ConnectedSquares.Data\n")
@@ -71,17 +72,17 @@ with open(os.path.join(folder, "Pieces.lean"), "w") as f:
     for k in range(len(files)):
         f.write(f"public import ConnectedSquares.Data.Part{k:03}\n")
     f.write(f"\n/-!\n# The two starting states are refuted\n\n{note}\n-/\n\n{head}\n")
-    f.write("theorem nil : ∀ s ∈ ([] : List State), Refuted 25 s := by simp\n\n"
-            "theorem cons {a : State} {l : List State} (h : Refuted 25 a)\n"
-            "    (hl : ∀ s ∈ l, Refuted 25 s) : ∀ s ∈ a :: l, Refuted 25 s :=\n"
+    f.write(f"theorem nil : ∀ s ∈ ([] : List State), Refuted {K} s := by simp\n\n"
+            f"theorem cons {{a : State}} {{l : List State}} (h : Refuted {K} a)\n"
+            f"    (hl : ∀ s ∈ l, Refuted {K} s) : ∀ s ∈ a :: l, Refuted {K} s :=\n"
             "  List.forall_mem_cons.2 ⟨h, hl⟩\n\n")
     for i, _, _, _, uses, _ in pieces:
         used = [] if uses == "-" else uses.split(",")
         term = "".join(f"(cons r{j} " for j in used) + "nil" + ")" * len(used)
-        f.write(f"theorem r{i} : Refuted 25 s{i} :=\n{wrap(f'refuted_of_run p{i} {term}', '  ')}\n")
+        f.write(f"theorem r{i} : Refuted {K} s{i} :=\n{wrap(f'refuted_of_run p{i} {term}', '  ')}\n")
     f.write("\nend ConnectedSquares.Data\n\nnamespace ConnectedSquares\n\n")
     for i, m, sq, _, _, _ in pieces:
         if m == "2":
             y = sq.split(";")[0].split(",")[2]
-            f.write(f"theorem refuted_start_{y} : Refuted 25 (start {y}) := Data.r{i}\n\n")
+            f.write(f"theorem refuted_start_{y} : Refuted {K} (start {y}) := Data.r{i}\n\n")
     f.write("end ConnectedSquares\n")

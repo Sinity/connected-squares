@@ -218,7 +218,7 @@ theorem touches_iff {p q : Sq} : p.touches q = true ↔
     (p.x ≤ q.x + q.s ∧ q.x ≤ p.x + p.s) ∧ (p.y ≤ q.y + q.s ∧ q.y ≤ p.y + p.s) := by
   simp [Sq.touches, and_assoc]
 
-/-- Rules 8 to 11: the tile on a free cell between two neighbours in placed squares. -/
+/-- Rule 11: the tile on a free cell between two neighbours in placed squares. -/
 theorem corner_spec {s : State} (hT : T.Fits s) {r u : Bool} {x y : ℕ} {p q : Sq} (hp : p ∈ s.sq)
     (hq : q ∈ s.sq) (h : isCorner r u x y p q s.sq = true) :
     ∃ n, s.m ≤ n ∧ T.At ⟨r, u, x, y, s.m⟩ n := by
@@ -383,6 +383,273 @@ theorem children_spec {m : ℕ} {chk : Sq → ℕ → Option ℕ} {k : List Sq �
     · exact hchk _ _ _ h₁
     · exact hR q hq
 
+/-! ### Edges of the outline -/
+
+/-- Exchange of the coordinates. -/
+def Tiling.swap (T : Tiling K) : Tiling K where
+  S := T.S
+  X := T.Y
+  Y := T.X
+  pos := T.pos
+  apart m hm n hn h := by have := T.apart m hm n hn h; tauto
+  cover i j := by
+    obtain ⟨n, hn, h₁, h₂⟩ := T.cover j i
+    exact ⟨n, hn, h₂, h₁⟩
+  mem := T.mem
+  touch n h₁ h₂ := by
+    obtain ⟨m, hm, hmn, h₃, h₄⟩ := T.touch n h₁ h₂
+    exact ⟨m, hm, hmn, h₄, h₃⟩
+
+/-- Exchange the coordinates if `v` is false. -/
+def Tiling.turn (T : Tiling K) (v : Bool) : Tiling K :=
+  match v with
+  | true => T
+  | false => T.swap
+
+theorem Tiling.turn_S (T : Tiling K) (v : Bool) : (T.turn v).S = T.S := by cases v <;> rfl
+
+theorem Tiling.Has.turn {q : Sq} (h : T.Has q) (v : Bool) : (T.turn v).Has (q.turn v) := by
+  cases v
+  · exact ⟨h.1, h.2.2, h.2.1⟩
+  · exact h
+
+theorem Tiling.turn_at {c : Corner} {n : ℕ} (v : Bool) :
+    (T.turn v).At (c.turn v) n ↔ T.At c n := by
+  cases v
+  · exact and_congr_right fun _ => and_comm
+  · exact Iff.rfl
+
+theorem Sq.turn_s (q : Sq) (v : Bool) : (q.turn v).s = q.s := by cases v <;> rfl
+
+theorem Corner.turn_b (c : Corner) (v : Bool) : (c.turn v).b = c.b := by cases v <;> rfl
+
+/-- An interval of length `s` that starts at `X` contains the last cell of the edge of length `L`
+that starts at `x`, and the first cell after it. -/
+def PassesEnd (r : Bool) (x L : ℕ) (X : ℤ) (s : ℕ) : Prop :=
+  if r then X + L ≤ x ∧ x + 1 < X + s + L else X < x + L ∧ x + L < X + s
+
+theorem floor_spec {sq : List Sq} {v : Bool} {y hi f cur c d : ℕ}
+    (h : floor sq v y hi f cur c = some d) :
+    ∀ i, cur ≤ i → i ≤ hi → ∃ q ∈ sq, (q.turn v).has i y = true := by
+  induction f generalizing cur c with
+  | zero => simp [floor] at h
+  | succ f ih =>
+    intro i h₁ h₂
+    rw [floor] at h
+    split at h
+    · simp only [Nat.blt_eq] at *; omega
+    rw [read_eq] at h
+    obtain ⟨q, hq, h⟩ := withNth_eq h
+    obtain ⟨g, h⟩ := guard_eq h
+    rw [force_eq] at h
+    by_cases hi : (q.turn v).x + q.s ≤ i
+    · exact ih h i hi h₂
+    · refine ⟨q, hq, ?_⟩
+      rw [has_iff, q.turn_s] at g ⊢
+      omega
+
+theorem span_eq {r : Bool} {x l : ℕ} {k : ℕ → ℕ → Option ℕ} {c : ℕ} (h : span r x l k = some c) :
+    ∃ lo hi : ℕ, lo + l = hi ∧ (if r then hi = x else lo = x) ∧ k lo hi = some c := by
+  cases r
+  · rw [span, force_eq] at h
+    exact ⟨_, _, rfl, by simp, h⟩
+  · obtain ⟨g, h⟩ := guard_eq h
+    rw [force_eq] at h
+    exact ⟨_, _, Nat.sub_add_cancel (Nat.le_of_ble_eq_true g), by simp, h⟩
+
+theorem below_eq {u : Bool} {y : ℕ} {k : ℕ → Option ℕ} {c : ℕ} (h : below u y k = some c) :
+    ∃ y' : ℕ, (if u then y' = y + 1 else y' + 1 = y) ∧ k y' = some c := by
+  cases u
+  · obtain ⟨g, h⟩ := guard_eq h
+    rw [force_eq] at h
+    rw [Nat.blt_eq] at g
+    exact ⟨_, by simp only [Nat.pred_eq_sub_one]; simp; omega, h⟩
+  · exact ⟨_, by simp, h⟩
+
+/-- Some tile on the edge at the corner `e` passes its end. -/
+theorem passes_spec {s : State} (hT : T.Fits s) {v : Bool} {e : Corner} {n L c d : ℕ}
+    (hn : e.b ≤ n) (he : (T.turn v).At e n) (h : passes s.m s.sq v e L c = some d) :
+    ∃ k ∈ T.S, EndsAt e.u e.y ((T.turn v).Y k) k ∧ PassesEnd e.r e.x L ((T.turn v).X k) k := by
+  have hs : ∀ a ∈ s.sq, (T.turn v).Has (a.turn v) := fun a ha => (hT.sq a ha).turn v
+  rw [← T.turn_S v]
+  have small := hT.small
+  generalize T.turn v = T at *
+  obtain ⟨hnS, hX, hY⟩ := he
+  obtain ⟨hL, h⟩ := guard_eq h
+  rw [Nat.blt_eq] at hL
+  -- a tile at the corner with side above `L` passes the end
+  have long (hLn : L < n) : PassesEnd e.r e.x L (T.X n) n := by
+    revert hX
+    cases e.r <;> simp only [EndsAt, PassesEnd, ite_true, ite_false, Bool.false_eq_true] <;> omega
+  rw [read_eq] at h
+  split at h
+  · obtain ⟨g, -⟩ := guard_eq h
+    rw [Nat.blt_eq] at g
+    exact ⟨n, hnS, hY, long (by omega)⟩
+  obtain ⟨q, hq, h⟩ := withNth_eq h
+  obtain ⟨g, h⟩ := guard_eq h
+  simp only [Bool.and_eq_true, Nat.beq_eq, Nat.ble_eq, Nat.mul_eq] at g
+  obtain ⟨lo, hi, hlo, hx, h⟩ := span_eq h
+  obtain ⟨y, hy, h⟩ := below_eq h
+  obtain ⟨free, h⟩ := guard_eq h
+  have hfloor := floor_spec h
+  rw [Nat.pred_eq_sub_one] at hlo
+  -- a tile that covers a cell of the edge is not placed, and it stands on the edge
+  have key : ∀ k ∈ T.S, ∀ i : ℕ, lo ≤ i → i ≤ hi → (T.X k ≤ i ∧ (i : ℤ) < T.X k + k) →
+      (T.Y k ≤ e.y ∧ (e.y : ℤ) < T.Y k + k) →
+      s.m ≤ k ∧ k ≠ L ∧ EndsAt e.u e.y (T.Y k) k := by
+    intro k hk i h₁ h₂ hkx hky
+    have new : ∀ a ∈ s.sq, a.s ≠ k := by
+      rintro a ha rfl
+      have ha' := List.all_eq_true.1 free a ha
+      obtain ⟨-, a₁, a₂⟩ := hs a ha
+      rw [a.turn_s] at a₁ a₂
+      simp only [Sq.meetsRow, a.turn_s, Bool.not_eq_true', ← Bool.not_eq_true, Bool.and_eq_true,
+        Nat.ble_eq, Nat.blt_eq, Nat.add_eq] at ha'
+      omega
+    refine ⟨?_, fun e => new q hq (g.1.trans e.symm), ?_⟩
+    · by_contra hlt
+      obtain ⟨a, ha, e⟩ := small k (T.pos k hk) (by omega)
+      exact new a ha e
+    · obtain ⟨a, ha, hai⟩ := hfloor i h₁ h₂
+      obtain ⟨a₀, a₁, a₂⟩ := hs a ha
+      have ap := T.apart _ a₀ k hk (by rw [a.turn_s]; exact new a ha)
+      rw [has_iff] at hai
+      rw [a₁, a₂] at ap
+      revert hy
+      cases e.u <;> simp only [EndsAt, ite_true, ite_false, Bool.false_eq_true] <;> omega
+  have hn1 := T.pos n hnS
+  have hYn : T.Y n ≤ e.y ∧ (e.y : ℤ) < T.Y n + n := by
+    revert hY
+    cases e.u <;> simp only [EndsAt, ite_true, ite_false, Bool.false_eq_true] <;> omega
+  obtain ⟨hm, hne, -⟩ := key n hnS e.x
+    (by revert hx; cases e.r <;> simp only [ite_true, ite_false, Bool.false_eq_true] <;> omega)
+    (by revert hx; cases e.r <;> simp only [ite_true, ite_false, Bool.false_eq_true] <;> omega)
+    (by revert hX; cases e.r <;>
+          simp only [EndsAt, ite_true, ite_false, Bool.false_eq_true] <;> omega) hYn
+  by_cases hLn : L < n
+  · exact ⟨n, hnS, hY, long hLn⟩
+  -- otherwise the next tile passes the end
+  obtain ⟨i, hi', hin⟩ : ∃ i : ℕ, (lo ≤ i ∧ i ≤ hi) ∧ if e.r then i + n = e.x else i = e.x + n := by
+    revert hx
+    cases e.r <;> simp only [ite_true, ite_false, Bool.false_eq_true] <;> intro hx
+    · exact ⟨e.x + n, by omega, rfl⟩
+    · exact ⟨e.x - n, by omega, by omega⟩
+  obtain ⟨k, hk, hkx, hky⟩ := T.cover i e.y
+  obtain ⟨hkm, -, hkY⟩ := key k hk i hi'.1 hi'.2 hkx hky
+  refine ⟨k, hk, hkY, ?_⟩
+  by_cases hnk : n = k
+  · subst hnk
+    revert hX hin
+    cases e.r <;> simp only [EndsAt, ite_true, ite_false, Bool.false_eq_true] <;> omega
+  have ap := T.apart n hnS k hk hnk
+  revert hX hin hx
+  cases e.r <;> simp only [EndsAt, PassesEnd, ite_true, ite_false, Bool.false_eq_true] <;> omega
+
+/-- Rule 8: at a convex vertex, tiles cannot pass the ends of both edges. -/
+theorem not_vertex {s : State} (hT : T.Fits s) {a b : Corner} (ha : a ∈ s.cs) (hb : b ∈ s.cs)
+    {L M c c' d d' : ℕ} (hr : Bool.xor a.r (!b.r) = true) (hL : endsBefore a.r a.x L b.x = true)
+    (hM : endsBefore b.u b.y M a.y = true) (h : passes s.m s.sq true a L c = some c')
+    (h' : passes s.m s.sq false (b.turn false) M d = some d') : False := by
+  obtain ⟨n, hn, hc⟩ := hT.cs a ha
+  obtain ⟨k, hk, hd⟩ := hT.cs b hb
+  obtain ⟨p, hp, hpy, hpx⟩ := passes_spec hT hn ((T.turn_at true).2 hc) h
+  obtain ⟨q, hq, hqx, hqy⟩ := passes_spec hT (by rwa [b.turn_b]) ((T.turn_at false).2 hd) h'
+  have hp1 := T.pos p hp
+  have hq1 := T.pos q hq
+  simp only [Tiling.turn, Tiling.swap, Corner.turn] at hpy hpx hqx hqy
+  have bx : T.X q ≤ b.x ∧ (b.x : ℤ) < T.X q + q := by
+    revert hqx
+    cases b.r <;> simp only [EndsAt, ite_true, ite_false, Bool.false_eq_true] <;> omega
+  have ay : T.Y p ≤ a.y ∧ (a.y : ℤ) < T.Y p + p := by
+    revert hpy
+    cases a.u <;> simp only [EndsAt, ite_true, ite_false, Bool.false_eq_true] <;> omega
+  have cx : T.X p ≤ b.x ∧ (b.x : ℤ) < T.X p + p := by
+    revert hpx hL
+    cases a.r <;> simp only [endsBefore, PassesEnd, ite_true, ite_false, Bool.false_eq_true,
+      Nat.beq_eq, Nat.add_eq] <;> omega
+  have cy : T.Y q ≤ a.y ∧ (a.y : ℤ) < T.Y q + q := by
+    revert hqy hM
+    cases b.u <;> simp only [endsBefore, PassesEnd, ite_true, ite_false, Bool.false_eq_true,
+      Nat.beq_eq, Nat.add_eq] <;> omega
+  obtain rfl : p = q := T.eq_of_meet hp hq (by omega) (by omega)
+  revert hr hL hpx hqx
+  cases a.r <;> cases b.r <;> simp [endsBefore, PassesEnd, EndsAt] <;> omega
+
+/-- Rule 9: no tile passes the end of an edge at which a placed square stands. -/
+theorem not_walls {s : State} (hT : T.Fits s) {v : Bool} {a : Corner} (ha : a ∈ s.cs) {q : Sq}
+    (hq : q ∈ s.sq) {L c d : ℕ} (hw : (q.turn v).walls (a.turn v) L = true)
+    (h : passes s.m s.sq v (a.turn v) L c = some d) : False := by
+  obtain ⟨n, hn, hc⟩ := hT.cs a ha
+  obtain ⟨p, hp, hpy, hpx⟩ := passes_spec hT (by rwa [a.turn_b]) ((T.turn_at v).2 hc) h
+  obtain ⟨h₀, h₁, h₂⟩ := (hT.sq q hq).turn v
+  rw [← T.turn_S v] at hp
+  generalize T.turn v = T at *
+  generalize a.turn v = a at *
+  generalize q.turn v = q at *
+  have hp1 := T.pos p hp
+  have hq1 := T.pos q.s h₀
+  simp only [Sq.walls, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, Nat.add_eq] at hw
+  obtain ⟨⟨w₁, w₂⟩, w₃⟩ := hw
+  have ay : T.Y p ≤ a.y ∧ (a.y : ℤ) < T.Y p + p := by
+    revert hpy
+    cases a.u <;> simp only [EndsAt, ite_true, ite_false, Bool.false_eq_true] <;> omega
+  have key : (T.X p < q.x + q.s ∧ q.x < T.X p + p) ∧ (T.X p = q.x → p ≠ q.s) := by
+    revert hpx w₁
+    cases a.r <;> simp only [PassesEnd, ite_true, ite_false, Bool.false_eq_true, Nat.beq_eq,
+      Nat.succ_eq_add_one] <;> omega
+  obtain rfl : p = q.s := T.eq_of_meet hp h₀ (by omega) (by omega)
+  exact key.2 h₁ rfl
+
+/-- Rule 10: the tile on a free cell between a placed square and the tile at another corner. -/
+theorem between_spec {s : State} (hT : T.Fits s) {v : Bool} {e d : Corner} {p : Sq}
+    (he : e.b = s.m) (hp : p ∈ s.sq) (hd : d ∈ s.cs)
+    (h : isBetween (e.turn v) (p.turn v) (d.turn v) = true)
+    (free : (s.sq.all fun a => !a.has e.x e.y) = true) : ∃ n, e.b ≤ n ∧ T.At e n := by
+  obtain ⟨k, hk, hc⟩ := hT.cs d hd
+  obtain ⟨n, hn, hx, hy⟩ := T.cover e.x e.y
+  have new : ∀ a ∈ s.sq, a.s ≠ n := by
+    rintro a ha rfl
+    have ha' := List.all_eq_true.1 free a ha
+    obtain ⟨-, e₁, e₂⟩ := hT.sq a ha
+    rw [Bool.not_eq_true', ← Bool.not_eq_true, has_iff] at ha'
+    omega
+  refine ⟨n, ?_, (T.turn_at v).1 ?_⟩
+  · by_contra hlt
+    obtain ⟨a, ha, e⟩ := hT.small n (T.pos n hn) (by omega)
+    exact new a ha e
+  have hxy : ((T.turn v).X n ≤ (e.turn v).x ∧ ((e.turn v).x : ℤ) < (T.turn v).X n + n) ∧
+      ((T.turn v).Y n ≤ (e.turn v).y ∧ ((e.turn v).y : ℤ) < (T.turn v).Y n + n) := by
+    cases v
+    · exact ⟨hy, hx⟩
+    · exact ⟨hx, hy⟩
+  have hpn : (p.turn v).s ≠ n := by rw [p.turn_s]; exact new p hp
+  obtain ⟨p₀, p₁, p₂⟩ := (hT.sq p hp).turn v
+  replace hc := (T.turn_at v).2 hc
+  rw [← d.turn_b v] at hk
+  rw [← T.turn_S v] at hn
+  generalize T.turn v = T at *
+  generalize e.turn v = e at *
+  generalize p.turn v = p at *
+  generalize d.turn v = d at *
+  obtain ⟨c₀, c₁, c₂⟩ := hc
+  have hk1 := T.pos k c₀
+  simp only [isBetween, Bool.and_eq_true] at h
+  obtain ⟨⟨g₁, g₂⟩, g₃⟩ := h
+  have g₂ := hit₁_spec g₂ c₁ hk
+  have hkn : k ≠ n := by
+    rintro rfl
+    revert g₃ c₂
+    cases e.u <;> cases d.u <;> simp [EndsAt] <;> omega
+  have ap := T.apart p.s p₀ n hn hpn
+  have ak := T.apart k c₀ n hn hkn
+  rw [p₁, p₂] at ap
+  refine ⟨hn, ?_, ?_⟩
+  · revert g₁
+    cases e.r <;> simp [has_iff, EndsAt] <;> omega
+  · revert g₃ c₂
+    cases e.u <;> cases d.u <;> simp [EndsAt] <;> omega
+
 /-! ### All rules together -/
 
 theorem Tiling.Fits.place {s : State} (hT : T.Fits s) {q : Sq} (hq : T.Has q) :
@@ -401,13 +668,19 @@ theorem Tiling.Fits.raise {s : State} (hT : T.Fits s) {a : Corner} {n i : ℕ} (
     · exact ⟨n, by simp only; omega, ha⟩
     · exact hT.cs c hc
 
+theorem Tiling.Fits.corner {s : State} (hT : T.Fits s) {a : Corner} (ha : ∃ n, a.b ≤ n ∧ T.At a n) :
+    T.Fits ⟨s.m, s.sq, a :: s.cs⟩ where
+  small := hT.small
+  sq := hT.sq
+  cs c hc := (List.mem_cons.1 hc).elim (fun h => h ▸ ha) (hT.cs c)
+
 theorem run_spec {H : List State} (hH : ∀ s ∈ H, Refuted K s) {f : ℕ} {s : State} {c d : ℕ}
     (h : run K H f s.m s.sq s.cs c = some d) : Refuted K s := by
   induction f generalizing s c d with
   | zero => simp [run] at h
   | succ f ih =>
     intro T hT
-    simp only [run, read_eq] at h
+    simp only [run, readCorner, read_eq] at h
     split at h
     · obtain ⟨a, ha, h⟩ := withNth_eq h
       obtain ⟨q, hq, h⟩ := withNth_eq h
@@ -459,13 +732,27 @@ theorem run_spec {H : List State} (hH : ∀ s ∈ H, Refuted K s) {f : ℕ} {s :
     · obtain ⟨t, ht, h⟩ := withNth_eq h
       obtain ⟨g, -⟩ := guard_eq h
       exact hH t ht T (by simpa [of_decide_eq_true g] using hT)
+    · obtain ⟨a, ha, h⟩ := withNth_eq h
+      obtain ⟨b, hb, h⟩ := withNth_eq h
+      obtain ⟨g, h⟩ := guard_eq h
+      rw [Bool.and_eq_true] at g
+      obtain ⟨c', h₁, h⟩ := andThen_eq h
+      obtain ⟨g', h₂⟩ := guard_eq h
+      exact not_vertex hT ha hb g.1 g.2 g' h₁ h₂
+    · obtain ⟨a, ha, h⟩ := withNth_eq h
+      obtain ⟨q, hq, h⟩ := withNth_eq h
+      obtain ⟨g, h⟩ := guard_eq h
+      exact not_walls hT ha hq g h
+    · obtain ⟨p, hp, h⟩ := withNth_eq h
+      obtain ⟨d, hd, h⟩ := withNth_eq h
+      obtain ⟨g, h⟩ := guard_eq h
+      rw [Bool.and_eq_true] at g
+      exact ih (s := ⟨s.m, s.sq, _ :: s.cs⟩) h T (hT.corner (between_spec hT rfl hp hd g.1 g.2))
     · obtain ⟨p, hp, h⟩ := withNth_eq h
       obtain ⟨q, hq, h⟩ := withNth_eq h
       obtain ⟨g, h⟩ := guard_eq h
-      refine ih (s := ⟨s.m, s.sq, ⟨_, _, _, _, s.m⟩ :: s.cs⟩) h T ⟨hT.small, hT.sq, fun c hc => ?_⟩
-      rcases List.mem_cons.1 hc with rfl | hc
-      · exact corner_spec hT hp hq g
-      · exact hT.cs c hc
+      exact ih (s := ⟨s.m, s.sq, _ :: s.cs⟩) h T (hT.corner (corner_spec hT hp hq g))
+    · simp at h
 
 /-- A state with an accepted certificate is refuted, if the states in `H` are. -/
 theorem refuted_of_run {H : List State} {f m : ℕ} {sq : List Sq} {cs : List Corner} {c d : ℕ}

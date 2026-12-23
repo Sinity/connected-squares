@@ -5,18 +5,18 @@ project:
   description: >-
     Consider tilings of the whole plane by squares with sides parallel to the
     axes, whose side lengths are different positive integers and whose corners
-    may have arbitrary real coordinates. If the sides 1, 2, ..., 25 all occur
+    may have arbitrary real coordinates. If the sides 1, 2, ..., 19 all occur
     in such a tiling (larger sides may be missing), then for some n with
-    1 <= n <= 25 the squares 1, ..., n are not connected, even if two squares
+    1 <= n <= 19 the squares 1, ..., n are not connected, even if two squares
     with only a common corner count as being in contact. The same holds if
     contact means a common segment of positive length, and for the union of
     the closed squares 1, ..., n as a subset of the plane. In the other
     direction there is a tiling of the plane with exactly one square of each
     side 1, 2, 3, ..., with all corners at integer points, in which for every
-    n <= 17 the squares 1, ..., n are connected along segments of positive
+    n <= 18 the squares 1, ..., n are connected along segments of positive
     length. Connected means that any two of the squares 1, ..., n are joined
     by a chain of squares from 1, ..., n in which neighbours are in contact.
-    The first part is a finite search whose 1,277 certificates are checked by
+    The first part is a finite search whose 25 certificates are checked by
     evaluation in the kernel.
   authors: ["Sinity"]
   responsible_maintainers: ["Sinity"]
@@ -37,13 +37,13 @@ sources:
     type: paper
     relationship: formalizes
     id: "https://hexagonmath.org/2612.06334"
-    note: "The paper of this project, also in paper/. Its Theorems 1 and 2 are formalized."
+    note: "The paper of this project, also in paper/. Its Theorems 1 and 2 are formalized, Theorem 1 for squares with parallel sides."
   - title: "Squaring and not squaring one or more planes"
     authors: ["Frederick V. Henle", "James M. Henle"]
     type: paper
     relationship: background
     id: "https://www.squaring.net/sq/stp/113.pdf"
-    note: "Asks whether the squares 1, ..., n can be connected for every n in one tiling of the plane (p. 16). Its Lemma 2.2 also completes the 58 squares of Theorem 2 to a rectangle; the Lean proof uses another argument."
+    note: "Asks whether the squares 1, ..., n can be connected for every n in one tiling of the plane (p. 16)."
   - title: "Squaring the plane"
     authors: ["Frederick V. Henle", "James M. Henle"]
     type: paper
@@ -59,8 +59,10 @@ sources:
 status:
   scope: >-
     The four statements in comparator.json, which are Theorems 1 and 2 of the
-    paper and two variants of Theorem 1. Not covered: whether 18 to 24 squares
-    can stay together, and the remarks of the paper on other search programs.
+    paper and two variants of Theorem 1, for squares with parallel sides. Not
+    covered: the proof in Section 1 of the paper that all squares of the tiling
+    are parallel, and the paper's own search programs with the remark that the
+    first 18 squares can lie in only one way.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -90,20 +92,20 @@ review:
 alignment:
   namespace: "ConnectedPrefixes"
   statements:
-    - source: "paper, Theorem 1"
+    - source: "paper, Theorem 1 (parallel sides)"
       lean: "ConnectedPrefixes.not_connected"
       module: "Check"
       status: proved
-    - source: "paper, Theorem 1, contact along segments"
+    - source: "paper, Theorem 1 (parallel sides), contact along segments"
       lean: "ConnectedPrefixes.not_connected_by_segments"
       module: "Check"
       status: proved
-    - source: "paper, Theorem 1, union of the squares as a set"
+    - source: "paper, Theorem 1 (parallel sides), union of the squares as a set"
       lean: "ConnectedPrefixes.union_not_connected"
       module: "Check"
       status: proved
     - source: "paper, Theorem 2"
-      lean: "ConnectedPrefixes.seventeen_connected"
+      lean: "ConnectedPrefixes.eighteen_connected"
       module: "Check"
       status: proved
 acknowledgements: "Frederick and James Henle, whose question started this work, Stuart Anderson's squaring.net, the Left to Solve contributors, and the Lean and Mathlib communities."

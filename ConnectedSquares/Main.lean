@@ -6,8 +6,8 @@ public import ConnectedSquares.Pieces
 /-!
 # The squares `1, …, n` cannot all be connected
 
-In every tiling of the plane by different squares that contains the sides `1, …, 25`, the squares
-`1, …, n` are disconnected for some `n ≤ 25`. The proof combines the reduction to integer positions
+In every tiling of the plane by different squares that contains the sides `1, …, 19`, the squares
+`1, …, n` are disconnected for some `n ≤ 19`. The proof combines the reduction to integer positions
 with the certificates in `ConnectedSquares.Pieces`.
 -/
 
@@ -19,10 +19,10 @@ open Set
 variable {S : Set ℕ} {x y : ℕ → ℝ}
 
 /-- **Main theorem.** In every tiling of the plane by squares with different integer sides that
-contains the sides `1, …, 25` there is an `n ≤ 25` for which the squares `1, …, n` are not
+contains the sides `1, …, 19` there is an `n ≤ 19` for which the squares `1, …, n` are not
 connected, even if touching at a corner counts. -/
-theorem IsTiling.exists_not_connected (h : IsTiling S x y) (hS : ∀ n ∈ Icc 1 25, n ∈ S) :
-    ∃ n ∈ Icc 1 25, ¬ConnectedBy (Touch x y) n := by
+theorem IsTiling.exists_not_connected (h : IsTiling S x y) (hS : ∀ n ∈ Icc 1 19, n ∈ S) :
+    ∃ n ∈ Icc 1 19, ¬ConnectedBy (Touch x y) n := by
   by_contra! H
   obtain ⟨T, hX, hY⟩ := h.exists_tiling hS H
   exact false_of_refuted (by norm_num) refuted_start_512 refuted_start_513 T hX hY
@@ -37,7 +37,7 @@ theorem ConnectedBy.mono {r r' : ℕ → ℕ → Prop} (hr : ∀ a b, r a b → 
 
 /-- The same for contact along a segment of positive length. -/
 theorem IsTiling.exists_not_connected_by_segments (h : IsTiling S x y)
-    (hS : ∀ n ∈ Icc 1 25, n ∈ S) : ∃ n ∈ Icc 1 25, ¬ConnectedBy (ShareSegment x y) n := by
+    (hS : ∀ n ∈ Icc 1 19, n ∈ S) : ∃ n ∈ Icc 1 19, ¬ConnectedBy (ShareSegment x y) n := by
   obtain ⟨n, hn, H⟩ := h.exists_not_connected hS
   exact ⟨n, hn, fun h => H (h.mono fun _ _ => ShareSegment.touch)⟩
 
@@ -69,10 +69,10 @@ theorem connectedBy_of_isPreconnected {n : ℕ}
   obtain ⟨b, hb, hpb⟩ := mem_iUnion₂.1 hpD
   exact hb.2 (ha.2.tail ⟨ha.1, hb.1, p, hpa, hpb⟩)
 
-/-- The same for the union as a subset of the plane: for some `n ≤ 25`, the union of the closed
+/-- The same for the union as a subset of the plane: for some `n ≤ 19`, the union of the closed
 squares `1, …, n` is not connected. -/
-theorem IsTiling.exists_not_isConnected (h : IsTiling S x y) (hS : ∀ n ∈ Icc 1 25, n ∈ S) :
-    ∃ n ∈ Icc 1 25, ¬IsConnected (⋃ i ∈ Icc 1 n, square x y i) := by
+theorem IsTiling.exists_not_isConnected (h : IsTiling S x y) (hS : ∀ n ∈ Icc 1 19, n ∈ S) :
+    ∃ n ∈ Icc 1 19, ¬IsConnected (⋃ i ∈ Icc 1 n, square x y i) := by
   obtain ⟨n, hn, H⟩ := h.exists_not_connected hS
   exact ⟨n, hn, fun h => H (connectedBy_of_isPreconnected h.isPreconnected)⟩
 

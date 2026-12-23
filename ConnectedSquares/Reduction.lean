@@ -182,21 +182,6 @@ theorem IsTiling.exists_tiling (h : IsTiling S x y) (hS : ∀ n ∈ Icc 1 K, n �
 
 /-! ### Symmetry -/
 
-/-- Exchange of the coordinates. -/
-def Tiling.swap (T : Tiling K) : Tiling K where
-  S := T.S
-  X := T.Y
-  Y := T.X
-  pos := T.pos
-  apart m hm n hn h := by have := T.apart m hm n hn h; tauto
-  cover i j := by
-    obtain ⟨n, hn, h₁, h₂⟩ := T.cover j i
-    exact ⟨n, hn, h₂, h₁⟩
-  mem := T.mem
-  touch n h₁ h₂ := by
-    obtain ⟨m, hm, hmn, h₃, h₄⟩ := T.touch n h₁ h₂
-    exact ⟨m, hm, hmn, h₄, h₃⟩
-
 /-- Reflection of the first coordinate that fixes the cells with first coordinate 512. -/
 def Tiling.flip (T : Tiling K) : Tiling K where
   S := T.S

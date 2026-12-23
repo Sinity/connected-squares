@@ -4,11 +4,11 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-!
-# An L-shaped region in which `1, …, 17` stay connected
+# A region in which `1, …, 18` stay connected
 
-58 different squares, among them those of sides `1, …, 17`, fill an L-shaped region exactly, and
-each of the squares `2, …, 17` shares a segment with a smaller one. `ConnectedPlane` completes this
-region to a tiling of the plane with one square of each side.
+94 different squares, among them those of sides `1, …, 18`, fill a rectangle without three corner
+pieces exactly, and each of the squares `2, …, 18` shares a segment with a smaller one.
+`ConnectedPlane` completes this region to a tiling of the plane with one square of each side.
 -/
 
 @[expose] public section
@@ -16,40 +16,51 @@ region to a tiling of the plane with one square of each side.
 namespace ConnectedSquares
 
 /-- The squares as `(side, x, y)`, with lower left corner `(x, y)`. -/
-def ell : List (ℕ × ℤ × ℤ) :=
-  [(1, 14, 21), (2, 12, 20), (3, 12, 22), (4, 15, 21), (5, 19, 21), (6, 19, 26), (7, 12, 25),
-   (8, 17, 32), (9, 17, 40), (10, 14, 11), (11, 14, 0), (12, 0, 20), (13, 26, 40), (14, 25, 26),
-   (15, 24, 11), (16, 39, 11), (17, 0, 32), (20, -6, 0), (26, 39, 27), (31, -6, -31),
-   (39, 26, 53), (29, -29, 20), (51, -57, -31), (55, -29, 49), (84, -113, 20), (82, -57, -113),
-   (56, -113, -36), (65, 65, 27), (77, -134, -113), (21, -134, -36), (119, -232, -15),
-   (104, 26, 92), (98, -232, -113), (258, -232, 104), (166, 26, 196), (62, 130, 134),
-   (424, -232, 362), (107, 130, 27), (45, 192, 134), (30, 25, -19), (152, 237, 27), (46, 55, -19),
-   (197, 192, 179), (76, 25, -95), (410, 192, 376), (213, 389, 163), (136, 389, 27),
-   (122, 101, -95), (302, 223, -275), (18, 25, -113), (180, 43, -275), (482, 43, -757),
-   (644, -601, -757), (369, -601, -113), (530, -762, 256), (161, -762, 95), (691, -1453, 95),
-   (852, -1453, -757)]
+def core : List (ℕ × ℤ × ℤ) :=
+  [(1, 0, 0), (2, 1, 0), (3, 0, -3), (4, -4, -3), (5, -9, -4), (6, -10, -10), (7, -4, -10),
+   (8, -10, -18), (9, -11, -27), (10, -9, 1), (11, -10, 11), (12, 3, -10), (13, -24, -31),
+   (14, -24, -18), (15, -24, -4), (16, -40, -5), (17, -2, -27), (18, -29, -49), (26, -50, -31),
+   (30, -40, 11), (20, 1, 2), (29, 15, -27), (31, -10, 22), (22, -11, -49), (21, -50, -52),
+   (40, -29, -89), (46, -86, -5), (47, -97, -52), (51, 21, 2), (33, 11, -60), (62, 44, -60),
+   (39, -125, -5), (28, -125, -33), (37, -66, -89), (19, -116, -52), (50, -116, -102),
+   (76, -86, 41), (67, -192, -33), (106, -192, 34), (23, -86, 117), (53, -63, 117), (82, -10, 53),
+   (35, -10, 135), (69, -185, -102), (88, -63, 170), (118, -181, 140), (77, -66, -166),
+   (64, -130, -166), (55, -185, -157), (34, 72, 2), (124, -309, -157), (99, 72, 36),
+   (65, 106, -29), (173, -365, -33), (184, -365, 140), (66, -181, 258), (140, -115, 258),
+   (95, 11, -155), (146, 25, 135), (56, -365, -89), (68, -377, -157), (141, -130, -307),
+   (126, 106, -155), (61, 171, -29), (247, -377, -404), (97, -130, -404), (74, -189, 324),
+   (44, -33, -351), (117, 25, 281), (176, -365, 324), (196, 11, -351), (25, 207, -180),
+   (249, 171, 32), (188, 232, -156), (24, 232, -180), (49, 207, -229), (73, 256, -229),
+   (122, 207, -351), (437, 420, -156), (102, -189, 398), (278, -365, 500), (229, -87, 398),
+   (151, -87, 627), (78, 64, 627), (424, 142, 281), (429, -365, 778), (502, 64, 705),
+   (1296, -1661, -89), (315, -692, -404), (291, 566, 281), (728, 857, -156), (2227, -1661, 1207),
+   (1019, 566, 572), (3523, -5184, -89)]
 
-/-- The sides are different, and `1, …, 17` occur. -/
-theorem ell_sides : (ell.map (·.1)).Nodup ∧ ∀ n ∈ List.range' 1 17, n ∈ ell.map (·.1) := by
+/-- The sides are different, and `1, …, 18` occur. -/
+theorem core_sides : (core.map (·.1)).Nodup ∧ ∀ n ∈ List.range' 1 18, n ∈ core.map (·.1) := by
   decide +kernel
 
 /-- Any two of the squares are separated by a horizontal or vertical line. -/
-theorem ell_apart : ell.Pairwise fun (a, x, y) (b, x', y') =>
-    x + a ≤ x' ∨ x' + b ≤ x ∨ y + a ≤ y' ∨ y' + b ≤ y := by
+theorem core_apart : ∀ p ∈ core, ∀ q ∈ core, p.1 ≠ q.1 →
+    p.2.1 + p.1 ≤ q.2.1 ∨ q.2.1 + q.1 ≤ p.2.1 ∨ p.2.2 + p.1 ≤ q.2.2 ∨ q.2.2 + q.1 ≤ p.2.2 := by
   decide +kernel
 
-/-- The squares lie in the rectangle `[-1453, 602] × [-757, 786]` and outside its lower right
-corner `(525, 602] × [-757, 163)`. -/
-theorem ell_mem : ∀ q ∈ ell, (-1453 ≤ q.2.1 ∧ q.2.1 + q.1 ≤ 602) ∧
-    (-757 ≤ q.2.2 ∧ q.2.2 + q.1 ≤ 786) ∧ (q.2.1 + q.1 ≤ 525 ∨ 163 ≤ q.2.2) := by
+/-- The squares lie in the rectangle `[-5184, 1585] × [-404, 3434]` and outside three of its
+corners: a rectangle at the lower left, two steps at the lower right and a rectangle at the upper
+right. -/
+theorem core_mem : ∀ q ∈ core, (-5184 ≤ q.2.1 ∧ q.2.1 + q.1 ≤ 1585) ∧
+    (-404 ≤ q.2.2 ∧ q.2.2 + q.1 ≤ 3434) ∧ (-692 ≤ q.2.1 ∨ -89 ≤ q.2.2) ∧
+    (q.2.1 + q.1 ≤ -33 ∨ -351 ≤ q.2.2) ∧ (q.2.1 + q.1 ≤ 329 ∨ -156 ≤ q.2.2) ∧
+    (q.2.1 + q.1 ≤ 566 ∨ q.2.2 + q.1 ≤ 1591) := by
   decide +kernel
 
-/-- Their total area is the area of this L-shaped region, so they fill it. -/
-theorem ell_area : (ell.map fun q => q.1 * q.1).sum = 2055 * 1543 - 77 * 920 := by
+/-- Their total area is the area of this region, so they fill it. -/
+theorem core_area : (core.map fun q => q.1 * q.1).sum =
+    6769 * 3838 - (4492 * 315 + 1618 * 53 + 1256 * 195 + 1019 * 1843) := by
   decide +kernel
 
-/-- Each of the squares `2, …, 17` shares a segment of positive length with a smaller one. -/
-theorem ell_connected : ∀ p ∈ ell, 2 ≤ p.1 → p.1 ≤ 17 → ∃ q ∈ ell, q.1 < p.1 ∧
+/-- Each of the squares `2, …, 18` shares a segment of positive length with a smaller one. -/
+theorem core_connected : ∀ p ∈ core, 2 ≤ p.1 → p.1 ≤ 18 → ∃ q ∈ core, q.1 < p.1 ∧
     ((p.2.1 + p.1 = q.2.1 ∨ q.2.1 + q.1 = p.2.1) ∧
         max p.2.2 q.2.2 < min (p.2.2 + p.1) (q.2.2 + q.1) ∨
       (p.2.2 + p.1 = q.2.2 ∨ q.2.2 + q.1 = p.2.2) ∧

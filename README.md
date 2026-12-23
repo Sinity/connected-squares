@@ -2,18 +2,20 @@
 
 [Paper (PDF)](paper/connected-squares.pdf) · [Statements with proofs: `Check.lean`](Check.lean) · [Statements only: `Challenge.lean`](Challenge.lean) · [Provenance](formalization.yaml) · [Hexagon 2612.06334](https://hexagonmath.org/2612.06334) · [Diderot](https://projectdiderot.com/papers/86f27b44-e474-49a6-bf80-5d44a7e58c04)
 
-Diderot has version 2 of the paper, Hexagon version 1 until version 2 appears there.
+The paper here is version 3, with the exact value 18. Versions 1 and 2 had the bounds 17 and 24.
 
-The plane can be tiled with exactly one square of each side 1, 2, 3, … Frederick and James Henle proved this in 2008. In [2015](https://www.squaring.net/sq/stp/113.pdf#page=16) they asked whether such a tiling can keep its small squares together, so that for every *n* the squares 1, …, *n* form a connected set. It cannot.
+The plane can be tiled with exactly one square of each side 1, 2, 3, … Frederick and James Henle proved this in 2008. In [2015](https://www.squaring.net/sq/stp/113.pdf#page=16) they asked whether such a tiling can keep its small squares together, so that for every *n* the squares 1, …, *n* form a connected set. It cannot. One can get as far as 18.
 
-**Theorem 1.** If the squares of sides 1, …, 25 occur in a tiling of the plane by squares with parallel
-sides and different integer side lengths, then for some n ≤ 25 the squares 1, …, n are not
+**Theorem 1.** If the squares of sides 1, …, 19 occur in a tiling of the plane by squares with parallel
+sides and different integer side lengths, then for some n ≤ 19 the squares 1, …, n are not
 connected, even if touching at a corner counts.
 
 **Theorem 2.** There is a tiling of the plane with exactly one square of each side 1, 2, 3, … in which, for every
-*n* ≤ 17, the squares 1, …, *n* are connected along segments of positive length.
+*n* ≤ 18, the squares 1, …, *n* are connected along segments of positive length.
 
-So the largest *n* for which 1, …, *k* can be connected for all *k* ≤ *n* in one tiling lies between 17 and 24. Both theorems are proved completely in Lean.
+So the largest *n* for which 1, …, *k* can be connected for all *k* ≤ *n* in one tiling is 18.
+
+Lean has checked both theorems as they stand here. The paper also proves, on paper only, that the squares of such a tiling always have parallel sides, so Theorem 1 holds without that assumption.
 
 ## What Lean checks
 
@@ -21,28 +23,31 @@ So the largest *n* for which 1, …, *k* can be connected for all *k* ≤ *n* in
 
 | Lean name | Statement |
 |---|---|
-| `not_connected` | Theorem 1. The squares have sides parallel to the axes, different positive integer sides and arbitrary real positions, and they tile the whole plane. The sides 1, …, 25 occur; larger sides may be missing. Two squares are in contact if they have a common point. |
+| `not_connected` | Theorem 1. The squares have sides parallel to the axes, different positive integer sides and arbitrary real positions, and they tile the whole plane. The sides 1, …, 19 occur; larger sides may be missing. Two squares are in contact if they have a common point. |
 | `not_connected_by_segments` | The same if contact means a common segment of positive length. |
 | `union_not_connected` | The same for the union of the squares 1, …, *n* as a subset of the plane. |
-| `seventeen_connected` | Theorem 2. All corners of the tiling have integer coordinates. |
+| `eighteen_connected` | Theorem 2. All corners of the tiling have integer coordinates. |
 
-## Proof
+## The Lean proof
+
+It follows the paper, with the differences listed in Section 5 there.
 
 Theorem 1, in `ConnectedSquares/`:
 
 1. `Reduction.lean`: rounding down all coordinates keeps the tiling and all contacts, so integer
    positions are enough. By symmetry the square 2 has two positions relative to the square 1.
 2. `Checker.lean`: the function `run` checks a refutation of a partial placement. It follows
-   free corners, keeps a lower bound for the side of the tile at each of them, and
-   tries every position of the next square.
+   free corners and the edges between them, keeps a lower bound for the side of the tile at
+   each corner, and tries every position of the next square.
 3. `Sound.lean`: every rule of `run` is a lemma about tilings.
-4. `Data/`, `Pieces.lean`: 1,277 certificates, checked by evaluation in the kernel.
+4. `Data/`, `Pieces.lean`: 25 certificates, checked by evaluation in the kernel.
 
 Theorem 2:
 
-1. `ConnectedSquares/Example.lean`: 58 different squares, among them 1, …, 17, fill an L-shaped region, and each of the squares 2, …, 17 shares a segment with a smaller one.
-2. `ConnectedPlane/Notch.lean`: rounds of four larger squares keep this shape and make the missing corner large. Then the filling lemma of [One square of each size](https://github.com/Sinity/one-square-of-each-size) fills it with new different squares, and the region is a rectangle.
-3. `ConnectedPlane/Plane.lean`: four large rectangles go round this rectangle like a pinwheel. They are filled in the same way, with the smallest unused square among the new ones. Infinitely many steps fill the plane.
+1. `ConnectedSquares/Example.lean`: 94 different squares, among them 1, …, 18, fill a rectangle except for three pieces at its corners, and each of the squares 2, …, 18 shares a segment with a smaller one.
+2. `ConnectedPlane/Sequences.lean`: the sides of the squares in all rounds belong to four sequences of Fibonacci type. Remainders modulo 3571 and the growth of the sequences show that they are all different.
+3. `ConnectedPlane/Rounds.lean`: rounds of eight larger squares keep the shape and make the missing pieces large. Then the filling lemma of [One square of each size](https://github.com/Sinity/one-square-of-each-size) fills them, cut into six rectangles, with new different squares.
+4. `ConnectedPlane/Plane.lean`: four large rectangles go round this rectangle like a pinwheel. They are filled in the same way, with the smallest unused square among the new ones. Infinitely many steps fill the plane. `ConnectedPlane/Start.lean` puts the parts together.
 
 The filling lemma is in `SquareTilings/` and `ConsecutiveSquares.lean`, copied without changes from that project (see [NOTICE](NOTICE)).
 
@@ -51,20 +56,30 @@ The filling lemma is in `SquareTilings/` and `ConsecutiveSquares.lean`, copied w
 ```sh
 lake exe cache get
 lake build                                 # prints the axiom report from Check.lean
+export PATH="$(lean --print-prefix)/bin:$PATH"   # Comparator needs nanoda_bin from the Lean toolchain
 lake comparator --config comparator.json   # Challenge.lean against Check.lean
 ```
 
-Lean and Mathlib are pinned at 4.37.1, and every file is a Lean module. The build takes about 8 minutes and 4 GB of memory after Mathlib is available. We built the project from a fresh clone in an empty directory on our own machine. Comparator compared `Challenge.lean` with `Check.lean` and accepted all four theorems with Lean's own kernel. The independent checkers NanoDa and con-ron accepted the same four, with everything they depend on. All these runs were made on our own machine.
+Lean and Mathlib are pinned at 4.37.1, and every file is a Lean module. On our own machine all files of this project were compiled anew, with Mathlib already built. That took about 13 minutes and at most 2.8 GB of memory. Comparator compared the four statements in `Challenge.lean` with `Check.lean` and accepted the proofs with Lean's own kernel. That run left out the independent checker NanoDa, which `comparator.json` switches on; NanoDa and con-ron have not been run on this version.
 
 The certificates are included. They can be generated again:
 
 ```sh
-g++ -O2 -o certificates scripts/certificates.cc
-./certificates 25 5000 pieces.txt
-python3 scripts/write_pieces.py pieces.txt ConnectedSquares 10
+g++ -std=c++20 -O2 -o certificates scripts/certificates.cc
+./certificates 19 5000 pieces.txt
+python3 scripts/write_pieces.py 19 pieces.txt ConnectedSquares 10
 ```
 
-`python3 paper/figures.py` checks the 58 squares once more, without Lean, and draws Figure 3 of the paper. To build the paper, run `pdflatex connected-squares.tex` twice in `paper/`.
+## The programs of the paper
+
+They check the theorems without Lean and are in `scripts/`. The first lines of each file say how to run it.
+
+- `weak.cc`: the search of Section 2, which proves Theorem 1. It takes a few seconds.
+- `weak2.cc`: the same two rules, programmed in another way, with the same numbers. It takes about a minute.
+- `pa.cc`, `pb.cc`: the second search, with the stronger rules of Section 3.
+- `check18.py`: checks the 94 squares in `start94.txt` and the inequalities for Theorem 2, and draws Figures 1 and 3.
+
+To build the paper, run `pdflatex connected-squares.tex` twice in `paper/`.
 
 ## Related projects
 

@@ -241,7 +241,90 @@ def children (m : ℕ) (chk : Sq → ℕ → Option ℕ) (k : List Sq → ℕ �
   | Nat.succ n, R, c => read c fun x c => read c fun y c =>
       andThen (chk ⟨m, x, y⟩ c) fun c => children m chk k n (⟨m, x, y⟩ :: R) c
 
+/-! ### Edges of the outline
+
+An edge starts at a corner and runs along the placed squares below or beside it. The tile at the
+corner passes the end of the edge if its side is larger than the length `L` of the edge. If `L` is
+used and at most `2 * m`, then no different unused squares fit exactly, so some tile on the edge
+passes its end. A vertical edge is treated as a horizontal one after exchanging the coordinates. -/
+
+/-- Exchange the coordinates if `v` is false. -/
+def Sq.turn (v : Bool) (q : Sq) : Sq :=
+  match v with
+  | true => q
+  | false => ⟨q.s, q.y, q.x⟩
+
+/-- Exchange the coordinates if `v` is false. -/
+def Corner.turn (v : Bool) (c : Corner) : Corner :=
+  match v with
+  | true => c
+  | false => ⟨c.u, c.r, c.y, c.x, c.b⟩
+
+/-- `q` contains one of the cells `(lo, y), …, (hi, y)`. -/
+def Sq.meetsRow (q : Sq) (lo hi y : ℕ) : Bool :=
+  Nat.ble q.x hi && Nat.blt lo (Nat.add q.x q.s) && Nat.ble q.y y && Nat.blt y (Nat.add q.y q.s)
+
+/-- The cells `(cur, y), …, (hi, y)` lie in placed squares, which are read from the certificate. -/
+def floor (sq : List Sq) (v : Bool) (y hi : ℕ) : ℕ → ℕ → ℕ → Option ℕ
+  | 0, _, _ => none
+  | Nat.succ f, cur, c =>
+    match Nat.blt hi cur with
+    | true => some c
+    | false => read c fun j c => withNth sq j fun q => guard ((q.turn v).has cur y) <|
+        force (Nat.add (q.turn v).x q.s) fun cur => floor sq v y hi f cur c
+
+/-- The first and the last cell of an edge of length `l + 1`, passed to `k`. -/
+def span (r : Bool) (x l : ℕ) (k : ℕ → ℕ → Option ℕ) : Option ℕ :=
+  match r with
+  | true => guard (Nat.ble l x) (force (Nat.sub x l) fun lo => k lo x)
+  | false => force (Nat.add x l) fun hi => k x hi
+
+/-- The row of cells next to a horizontal edge on the side of the placed squares. -/
+def below (u : Bool) (y : ℕ) (k : ℕ → Option ℕ) : Option ℕ :=
+  match u with
+  | true => k (Nat.succ y)
+  | false => guard (Nat.blt 0 y) (force (Nat.pred y) k)
+
+/-- Some tile on the horizontal edge of length `L` at the corner `e` passes its end. The next digit
+is 0 if this is the tile at `e`, and `j + 1` if the placed square `j` has side `L`. -/
+def passes (m : ℕ) (sq : List Sq) (v : Bool) (e : Corner) (L c : ℕ) : Option ℕ :=
+  guard (Nat.blt 0 L) <| read c fun j c => match j with
+    | 0 => guard (Nat.blt L e.b) (some c)
+    | Nat.succ j => withNth sq j fun q =>
+        guard (Nat.beq q.s L && Nat.ble L (Nat.mul 2 m)) <|
+        span e.r e.x (Nat.pred L) fun lo hi => below e.u e.y fun y =>
+        guard (sq.all fun a => !(a.turn v).meetsRow lo hi e.y) (floor sq v y hi 4096 lo c)
+
+/-- An edge of length `L` that starts at `x` ends just before the cell `t`. -/
+def endsBefore (r : Bool) (x L t : ℕ) : Bool :=
+  match r with
+  | true => Nat.beq (Nat.add t L) x
+  | false => Nat.beq (Nat.add x L) t
+
+/-- The square `q` stands at the end of the horizontal edge of length `L` at the corner `e`. -/
+def Sq.walls (q : Sq) (e : Corner) (L : ℕ) : Bool :=
+  (match e.r with
+    | true => Nat.beq (Nat.add (Nat.add q.x q.s) L) (Nat.succ e.x)
+    | false => Nat.beq q.x (Nat.add e.x L)) &&
+  Nat.ble q.y e.y && Nat.blt e.y (Nat.add q.y q.s)
+
+/-- The placed square `p` is beside the cell of `e`, and the known part of the tile at `d` begins
+in the next row. -/
+def isBetween (e : Corner) (p : Sq) (d : Corner) : Bool :=
+  (match e.r with
+    | true => p.has (Nat.succ e.x) e.y
+    | false => Nat.blt 0 e.x && p.has (Nat.pred e.x) e.y) &&
+  hit₁ d.r d.x d.b e.x 1 &&
+  match e.u with
+    | true => !d.u && Nat.beq d.y (Nat.succ e.y)
+    | false => d.u && Nat.beq (Nat.succ d.y) e.y
+
 /-! ### The rules -/
+
+/-- Read a corner with the bound `m`; its first digit is `r + 2 u`. -/
+def readCorner (m c : ℕ) (k : Corner → ℕ → Option ℕ) : Option ℕ :=
+  read c fun e c => read c fun x c => read c fun y c =>
+    k ⟨Nat.beq (Nat.mod e 2) 1, Nat.beq (Nat.div e 2) 1, x, y, m⟩ c
 
 /-- `run K H fuel m sq cs c` reads a refutation of the state `⟨m, sq, cs⟩` from `c` and returns the
 rest of `c`. The states in `H` may be used as already refuted. The rules, by their digit:
@@ -254,7 +337,10 @@ rest of `c`. The states in `H` may be used as already refuted. The rules, by the
 * `5`: a placed square, with all smaller sides placed, touches none of the smaller squares;
 * `6`: the square of side `m` touches a smaller one; try all positions;
 * `7`: the state is in `H`;
-* `8` to `11`: a free cell with two neighbours in placed squares is a corner. -/
+* `8`: the edges at two corners end at the same convex vertex, and tiles pass this vertex on both;
+* `9`: an edge ends at a placed square, and a tile passes its end;
+* `10`: a free cell between a placed square and the known part of a tile is a corner;
+* `11`: a free cell with two neighbours in placed squares is a corner. -/
 def run (K : ℕ) (H : List State) : ℕ → ℕ → List Sq → List Corner → ℕ → Option ℕ
   | 0, _, _, _, _ => none
   | Nat.succ f, m, sq, cs, c => read c fun op c => match op with
@@ -277,10 +363,23 @@ def run (K : ℕ) (H : List State) : ℕ → ℕ → List Sq → List Corner →
     | 6 => guard (Nat.ble 2 m && Nat.ble m K) <| read c fun n c =>
         children m (fun q c => run K H f m (q :: sq) cs c) (fun R c => lines m sq cs R sq c) n [] c
     | 7 => read c fun i c => withNth H i fun s => guard (decide (s = ⟨m, sq, cs⟩)) (some c)
-    | Nat.succ (Nat.succ (Nat.succ (Nat.succ (Nat.succ (Nat.succ (Nat.succ (Nat.succ e))))))) =>
-        read c fun x c => read c fun y c => read c fun i c => read c fun j c =>
+    | 8 => read c fun i c => read c fun j c => withNth cs i fun a => withNth cs j fun b =>
+        read c fun L c => guard (Bool.xor a.r (!b.r) && endsBefore a.r a.x L b.x) <|
+        andThen (passes m sq true a L c) fun c =>
+        read c fun L c => guard (endsBefore b.u b.y L a.y) <|
+        passes m sq false (b.turn false) L c
+    | 9 => read c fun i c => read c fun v c => read c fun j c =>
+        withNth cs i fun a => withNth sq j fun q =>
+        read c fun L c => guard ((q.turn (Nat.beq v 1)).walls (a.turn (Nat.beq v 1)) L) <|
+        passes m sq (Nat.beq v 1) (a.turn (Nat.beq v 1)) L c
+    | 10 => readCorner m c fun e c => read c fun v c => read c fun i c => read c fun j c =>
+        withNth sq i fun p => withNth cs j fun d =>
+        guard (isBetween (e.turn (Nat.beq v 1)) (p.turn (Nat.beq v 1)) (d.turn (Nat.beq v 1)) &&
+          sq.all fun a => !a.has e.x e.y) <|
+        run K H f m sq (e :: cs) c
+    | 11 => readCorner m c fun e c => read c fun i c => read c fun j c =>
         withNth sq i fun p => withNth sq j fun q =>
-        guard (isCorner (Nat.beq (Nat.mod e 2) 1) (Nat.beq (Nat.div e 2) 1) x y p q sq) <|
-        run K H f m sq (⟨Nat.beq (Nat.mod e 2) 1, Nat.beq (Nat.div e 2) 1, x, y, m⟩ :: cs) c
+        guard (isCorner e.r e.u e.x e.y p q sq) <| run K H f m sq (e :: cs) c
+    | _ => none
 
 end ConnectedSquares

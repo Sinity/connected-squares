@@ -10,9 +10,9 @@ import Mathlib.Tactic.NormNum.Basic
 /-!
 # From the list to the plane
 
-The 58 squares of the list `ell` fill an L-shaped region (`fills_ell`). By the previous files they
-extend to a tiling of the plane with one square of each side, in which `1, …, n` are connected for
-each `n ≤ 17` (`exists_tiling`).
+The 94 squares of the list `core` fill a rectangle without three corner pieces (`fills_core`). By the
+previous files they extend to a tiling of the plane with one square of each side, in which
+`1, …, n` are connected for each `n ≤ 18` (`exists_tiling`).
 -/
 
 @[expose] public section
@@ -21,86 +21,99 @@ namespace ConnectedPlane
 
 open Finset ConnectedSquares
 
-/-- The horizontal position of the square of side `n` in the list `ell`. -/
-def ellX (n : ℕ) : ℤ := ((ell.lookup n).getD (0, 0)).1
+/-- The horizontal position of the square of side `n` in the list `core`. -/
+def coreX (n : ℕ) : ℤ := ((core.lookup n).getD (0, 0)).1
 
-/-- The vertical position of the square of side `n` in the list `ell`. -/
-def ellY (n : ℕ) : ℤ := ((ell.lookup n).getD (0, 0)).2
+/-- The vertical position of the square of side `n` in the list `core`. -/
+def coreY (n : ℕ) : ℤ := ((core.lookup n).getD (0, 0)).2
 
-/-- The sides in the list `ell`. -/
-def ellU : Finset ℕ := (ell.map (·.1)).toFinset
+/-- The sides in the list `core`. -/
+def coreU : Finset ℕ := (core.map (·.1)).toFinset
 
-lemma ell_pos : ∀ q ∈ ell, 1 ≤ q.1 ∧ q.1 < 1543 ∧ ellX q.1 = q.2.1 ∧ ellY q.1 = q.2.2 := by
+lemma core_pos : ∀ q ∈ core, 1 ≤ q.1 ∧ coreX q.1 = q.2.1 ∧ coreY q.1 = q.2.2 := by
   decide +kernel
 
-lemma exists_mem_ell {n : ℕ} (hn : n ∈ ellU) : (n, ellX n, ellY n) ∈ ell := by
+lemma exists_mem_core {n : ℕ} (hn : n ∈ coreU) : (n, coreX n, coreY n) ∈ core := by
   obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hn)
-  rw [(ell_pos q hq).2.2.1, (ell_pos q hq).2.2.2]
+  rw [(core_pos q hq).2.1, (core_pos q hq).2.2]
   exact hq
 
-lemma mem_ellU {n : ℕ} (h1 : 1 ≤ n) (hn : n ≤ 17) : n ∈ ellU :=
-  List.mem_toFinset.mpr (ell_sides.2 n (by rw [List.mem_range'_1]; omega))
+lemma mem_coreU {n : ℕ} (h1 : 1 ≤ n) (hn : n ≤ 18) : n ∈ coreU :=
+  List.mem_toFinset.mpr (core_sides.2 n (by rw [List.mem_range'_1]; omega))
 
-lemma ell_separated : ∀ p ∈ ell, ∀ q ∈ ell, p.1 ≠ q.1 →
-    p.2.1 + p.1 ≤ q.2.1 ∨ q.2.1 + q.1 ≤ p.2.1 ∨ p.2.2 + p.1 ≤ q.2.2 ∨ q.2.2 + q.1 ≤ p.2.2 := by
-  decide +kernel
-
-/-- Disjoint squares in an L-shaped region fill it if they have its area. -/
-lemma fills_of_area {U : Finset ℕ} {x y : ℕ → ℤ} {p q : ℤ} {b c d e : ℕ} (pos : ∀ n ∈ U, 1 ≤ n)
-    (sub : ∀ n ∈ U, ∀ u v, Box (x n) (y n) n n u v → Ell p q b c d e u v)
+/-- Disjoint squares in a finite region fill it if they have its area. -/
+lemma fills_of_card {U : Finset ℕ} {x y : ℕ → ℤ} {R : ℤ → ℤ → Prop} (F : Finset (ℤ × ℤ))
+    (mem_F : ∀ c, c ∈ F ↔ R c.1 c.2) (pos : ∀ n ∈ U, 1 ≤ n)
+    (sub : ∀ n ∈ U, ∀ u v, Box (x n) (y n) n n u v → R u v)
     (unique : ∀ m ∈ U, ∀ n ∈ U, ∀ u v,
       Box (x m) (y m) m m u v → Box (x n) (y n) n n u v → m = n)
-    (area : ∑ n ∈ U, n * n = (b + d) * (c + e) - d * c) : Fills U x y (Ell p q b c d e) := by
+    (area : ∑ n ∈ U, n * n = #F) : Fills U x y R := by
   let cells (n : ℕ) : Finset (ℤ × ℤ) := Ico (x n) (x n + n) ×ˢ Ico (y n) (y n + n)
   have mem_cells : ∀ n c, c ∈ cells n ↔ Box (x n) (y n) n n c.1 c.2 := fun n c ↦ by
     simp only [cells, mem_product, mem_Ico, Box, and_assoc]
-  let big : Finset (ℤ × ℤ) := Ico p (p + (b + d)) ×ˢ Ico q (q + (c + e))
-  let corner : Finset (ℤ × ℤ) := Ico (p + b) (p + (b + d)) ×ˢ Ico q (q + c)
-  have mem_region : ∀ c', c' ∈ big \ corner ↔ Ell p q b c d e c'.1 c'.2 := fun c' ↦ by
-    simp only [big, corner, mem_sdiff, mem_product, mem_Ico, Ell, Box]
-    omega
-  have hbig : #big = (b + d) * (c + e) := by
-    rw [card_product, Int.card_Ico, Int.card_Ico]
-    congr 1 <;> omega
-  have hcorner : #corner = d * c := by
-    rw [card_product, Int.card_Ico, Int.card_Ico]
-    congr 1 <;> omega
   have hcells : ∀ n, #(cells n) = n * n := fun n ↦ by
     rw [card_product, Int.card_Ico, Int.card_Ico]
     congr 1 <;> omega
-  have hregion : #(big \ corner) = (b + d) * (c + e) - d * c := by
-    rw [card_sdiff_of_subset, hbig, hcorner]
-    exact product_subset_product (Ico_subset_Ico (by omega) le_rfl)
-      (Ico_subset_Ico le_rfl (by omega))
   have hunion : #(U.biUnion cells) = ∑ n ∈ U, n * n := by
     rw [card_biUnion fun m hm n hn hmn ↦ disjoint_left.mpr fun c hc hc' ↦
       hmn (unique m hm n hn _ _ ((mem_cells _ _).mp hc) ((mem_cells _ _).mp hc'))]
     exact sum_congr rfl fun n _ ↦ hcells n
-  have heq : U.biUnion cells = big \ corner := by
-    refine eq_of_subset_of_card_le (fun c hc ↦ ?_) (by rw [hregion, hunion, area])
+  have heq : U.biUnion cells = F := by
+    refine eq_of_subset_of_card_le (fun c hc ↦ ?_) (by rw [hunion, area])
     obtain ⟨n, hn, hc⟩ := mem_biUnion.mp hc
-    exact (mem_region c).mpr (sub n hn _ _ ((mem_cells _ _).mp hc))
+    exact (mem_F c).mpr (sub n hn _ _ ((mem_cells _ _).mp hc))
   refine ⟨pos, sub, fun u v h ↦ ?_, unique⟩
-  obtain ⟨n, hn, hc⟩ := mem_biUnion.mp (heq ▸ (mem_region (u, v)).mpr h)
+  obtain ⟨n, hn, hc⟩ := mem_biUnion.mp (heq ▸ (mem_F (u, v)).mpr h)
   exact ⟨n, hn, (mem_cells _ _).mp hc⟩
 
-/-- The 58 squares fill the L-shaped region. -/
-theorem fills_ell : Fills ellU ellX ellY
-    (Ell (-1453) (-757) (1978 : ℕ) (920 : ℕ) (77 : ℕ) (623 : ℕ)) := by
-  refine fills_of_area (fun n hn ↦ (ell_pos _ (exists_mem_ell hn)).1) (fun n hn u v hu ↦ ?_)
-    (fun m hm n hn u v hu hv ↦ ?_) ?_
-  · have := ell_mem _ (exists_mem_ell hn)
+/-- The rectangle `[a, a') × [b, b')`. -/
+def rect (a a' b b' : ℤ) : Finset (ℤ × ℤ) := Ico a a' ×ˢ Ico b b'
+
+/-- The cells of the first region. -/
+def cells₀ : Finset (ℤ × ℤ) :=
+  rect (-5184) 1585 (-404) 3434 \ (rect (-5184) (-692) (-404) (-89) ∪
+    (rect (-33) 1585 (-404) (-351) ∪ (rect 329 1585 (-351) (-156) ∪ rect 566 1585 1591 3434)))
+
+lemma region_zero : region 0 = Region (-5184) 1585 (-404) 3434 (-692) (-351) 329 1591 := by
+  simp [region, side, side₀, side₁]
+
+lemma mem_cells₀ (c : ℤ × ℤ) : c ∈ cells₀ ↔ region 0 c.1 c.2 := by
+  rw [region_zero]
+  simp only [cells₀, rect, mem_sdiff, mem_union, mem_product, mem_Ico, Region]
+  omega
+
+lemma card_cells₀ :
+    #cells₀ = 6769 * 3838 - (4492 * 315 + (1618 * 53 + (1256 * 195 + 1019 * 1843))) := by
+  rw [cells₀, card_sdiff_of_subset, card_union_of_disjoint, card_union_of_disjoint,
+    card_union_of_disjoint]
+  · simp [rect]
+  · simp only [disjoint_left, rect, mem_product, mem_Ico]
+    omega
+  · simp only [disjoint_left, rect, mem_union, mem_product, mem_Ico]
+    omega
+  · simp only [disjoint_left, rect, mem_union, mem_product, mem_Ico]
+    omega
+  · intro c
+    simp only [rect, mem_union, mem_product, mem_Ico]
+    omega
+
+/-- The 94 squares fill the first region. -/
+theorem fills_core : Fills coreU coreX coreY (region 0) := by
+  refine fills_of_card cells₀ mem_cells₀ (fun n hn ↦ (core_pos _ (exists_mem_core hn)).1)
+    (fun n hn u v hu ↦ ?_) (fun m hm n hn u v hu hv ↦ ?_) ?_
+  · have := core_mem _ (exists_mem_core hn)
+    rw [region_zero]
     unfold Box at hu
-    unfold Ell Box
+    unfold Region
     dsimp only at this
     omega
   · by_contra hmn
-    have := ell_separated _ (exists_mem_ell hm) _ (exists_mem_ell hn) hmn
+    have := core_apart _ (exists_mem_core hm) _ (exists_mem_core hn) hmn
     unfold Box at hu hv
     dsimp only at this
     omega
-  · rw [ellU, List.sum_toFinset _ ell_sides.1, List.map_map]
-    exact ell_area
+  · rw [coreU, List.sum_toFinset _ core_sides.1, List.map_map, card_cells₀]
+    exact core_area
 
 /-- A tiling of the unit cells is a tiling of the plane by closed squares. -/
 lemma isTiling_of_cells {x y : ℕ → ℤ}
@@ -158,17 +171,16 @@ lemma shareSegment_of_le {x y : ℕ → ℝ} {a b : ℕ}
         ⟨⟨⟨(le_max_left _ _).trans hlt.le, min_le_left _ _⟩, h₁, h₂⟩,
           ⟨(le_max_right _ _).trans hlt.le, min_le_right _ _⟩, h₃, h₄⟩⟩
 
-/-- **The 17 connected squares in a tiling of the plane.** There is a tiling of the plane with one
-square of each side `1, 2, 3, …` in which, for each `n ≤ 17`, the squares `1, …, n` are connected
+/-- **The 18 connected squares in a tiling of the plane.** There is a tiling of the plane with one
+square of each side `1, 2, 3, …` in which, for each `n ≤ 18`, the squares `1, …, n` are connected
 along segments. -/
 theorem exists_tiling : ∃ x y : ℕ → ℤ, IsTiling {n | 1 ≤ n} (fun n ↦ x n) (fun n ↦ y n) ∧
-    ∀ n ≤ 17, ConnectedBy (ShareSegment (fun n ↦ x n) (fun n ↦ y n)) n := by
-  obtain ⟨U, x₁, y₁, p, q, w, l, hext, hbox⟩ := fills_ell.exists_box (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    fun n hn ↦ (ell_pos _ (exists_mem_ell hn)).2.1
+    ∀ n ≤ 18, ConnectedBy (ShareSegment (fun n ↦ x n) (fun n ↦ y n)) n := by
+  obtain ⟨U, x₁, y₁, p, q, w, l, hext, hbox⟩ := fills_core.exists_box fun c i hn ↦
+    side_ne_core (exists_mem_core hn) c i rfl
   obtain ⟨x, y, hsame, h⟩ := hbox.exists_plane
   refine ⟨x, y, isTiling_of_cells h, fun n hn ↦ ?_⟩
-  have pos : ∀ k ∈ ellU, x k = ellX k ∧ y k = ellY k := fun k hk ↦
+  have pos : ∀ k ∈ coreU, x k = coreX k ∧ y k = coreY k := fun k hk ↦
     ⟨(hsame k (hext.sub hk)).1.trans (hext.same k hk).1,
       (hsame k (hext.sub hk)).2.trans (hext.same k hk).2⟩
   let r : ℕ → ℕ → Prop := fun a b ↦ a ∈ Set.Icc 1 n ∧ b ∈ Set.Icc 1 n ∧
@@ -182,10 +194,10 @@ theorem exists_tiling : ∃ x y : ℕ → ℤ, IsTiling {n | 1 ≤ n} (fun n ↦
       intro hi hin
       rcases hi.eq_or_lt with rfl | hi2
       · exact .refl
-      have hiU := mem_ellU hi (hin.trans hn)
-      obtain ⟨j, hj, hji, hs⟩ := ell_connected _ (exists_mem_ell hiU) hi2 (hin.trans hn)
-      obtain ⟨hj1, -, hjx, hjy⟩ := ell_pos j hj
-      have hjU : j.1 ∈ ellU := List.mem_toFinset.mpr (List.mem_map_of_mem hj)
+      have hiU := mem_coreU hi (hin.trans hn)
+      obtain ⟨j, hj, hji, hs⟩ := core_connected _ (exists_mem_core hiU) hi2 (hin.trans hn)
+      obtain ⟨hj1, hjx, hjy⟩ := core_pos j hj
+      have hjU : j.1 ∈ coreU := List.mem_toFinset.mpr (List.mem_map_of_mem hj)
       refine .head ⟨⟨hi, hin⟩, ⟨hj1, hji.le.trans hin⟩, shareSegment_of_le ?_⟩
         (ih _ hji hj1 (hji.le.trans hin))
       rw [← hjx, ← hjy, ← (pos _ hjU).1, ← (pos _ hjU).2] at hs

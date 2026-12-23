@@ -5,7 +5,7 @@
     "ConnectedPrefixes.not_connected",
     "ConnectedPrefixes.not_connected_by_segments",
     "ConnectedPrefixes.union_not_connected",
-    "ConnectedPrefixes.seventeen_connected"
+    "ConnectedPrefixes.eighteen_connected"
   ],
   "definition_names": [],
   "permitted_axioms": [
