@@ -42,6 +42,12 @@ python3 scripts/write_pieces.py pieces.txt ConnectedSquares 10
 
 `python3 paper/figures.py` checks the 58 squares once more, without Lean, and draws Figure 3 of the paper. To build the paper, run `pdflatex connected-squares.tex` twice in `paper/`.
 
+## Related projects
+
+- [One square of each size](https://github.com/Sinity/one-square-of-each-size): one square of each side 1, 2, 3, … tiles a quarter-plane and a half-plane.
+- [More tilings by different squares](https://github.com/Sinity/more-square-tilings): unbounded regions, prescribed multiplicities, surfaces, and the squares 1, …, *n* in a small square.
+- [Every triangle twice](https://github.com/Sinity/triangle-tilings): the plane tiled by equilateral triangles of sides 1, 2, 3, …
+
 ## Contributions
 
 Sinity directed the project. Anthropic Claude agents found the arguments, wrote the programs, the Lean proof and the paper, and checked each other's work. No human mathematical review is claimed.
