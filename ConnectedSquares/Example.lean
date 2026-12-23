@@ -7,9 +7,8 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 # An L-shaped region in which `1, …, 17` stay connected
 
 58 different squares, among them those of sides `1, …, 17`, fill an L-shaped region exactly, and
-each of the squares `2, …, 17` shares a segment with a smaller one. So the bound 25 of the main
-theorem cannot be replaced by 17 if this region can be completed to a tiling of the plane by larger
-different squares, as Lemma 2.2 of Henle and Henle provides. That completion is not formalized here.
+each of the squares `2, …, 17` shares a segment with a smaller one. `ConnectedPlane` completes this
+region to a tiling of the plane with one square of each side.
 -/
 
 @[expose] public section

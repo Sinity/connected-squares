@@ -1,6 +1,6 @@
 name = "ConnectedSquares"
 version = "0.1.0"
-defaultTargets = ["ConnectedSquares", "Check"]
+defaultTargets = ["Challenge", "ConnectedSquares", "ConnectedPlane", "Check"]
 moreLeanArgs = ["-j2"]
 
 [[require]]
@@ -11,6 +11,22 @@ rev = "v4.37.1"
 [[lean_lib]]
 name = "ConnectedSquares"
 
+[[lean_lib]]
+name = "ConnectedPlane"
+globs = ["ConnectedPlane.+"]
+
+# Copies from github.com/Sinity/one-square-of-each-size, see NOTICE.
+[[lean_lib]]
+name = "SquareTilings"
+globs = ["SquareTilings.+"]
+
+[[lean_lib]]
+name = "ConsecutiveSquares"
+
 # The final statements in plain terms, with the axiom report.
 [[lean_lib]]
 name = "Check"
+
+# The same statements without proofs, for Comparator.
+[[lean_lib]]
+name = "Challenge"

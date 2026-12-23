@@ -3,7 +3,7 @@
 \hypersetup{pdftitle={The small squares cannot stay together},pdfsubject={Connected prefixes in tilings of the plane by different squares},
   pdfkeywords={square tilings, squared squares, Henle and Henle, computer-assisted proof, Lean}}
 \newcommand{\hhb}{https://www.squaring.net/sq/stp/113.pdf}
-\field{TILINGS}\shorttitle{The small squares cannot stay together}\version{Version 1}\paperdate{23 December 2026}
+\field{TILINGS}\shorttitle{The small squares cannot stay together}\version{Version 2}\paperdate{23 December 2026}
 \footlinks{\href{\hhb\#page=16}{A question of Henle and Henle}\slashsep\hyperref[sec:5]{What is verified}}
 \begin{document}
 \papertitle[27]{The small squares\\ cannot stay together}{Research directed by Sinity. AI systems developed the proofs, code and exposition.}
@@ -17,13 +17,13 @@ squares $1,\dots,n$ do not form a connected set.\leanend{not_connected}}
 Here contact at a corner already counts as connected, so the theorem also holds if contact along a segment is required. The squares may lie at arbitrary real positions, and larger sides may be missing. Theorem~1 has been checked completely in the proof assistant Lean: the proof
 reduces the statement to a finite search, and Lean has checked the certificates that the search leaves. In the other direction, one can keep $17$ squares together.
 
-\stmt{THEOREM 2}
-There is a tiling of the plane with exactly one square of each side $1,2,3,\dots$ in which the squares $1,\dots,n$ are connected along segments for every $n\le17$.\flushend{\footnotesize\color{clay}\sffamily [the example is checked in Lean, its completion to the plane is quoted from~{\cite{2}}]}
+\thm{2}{seventeen_connected}
+There is a tiling of the plane with exactly one square of each side $1,2,3,\dots$ in which the squares $1,\dots,n$ are connected along segments for every $n\le17$.\upr
 
 \fig{1}{\input{fig17}}{The squares $1$ to $17$ (dark) in the tiling of Theorem~2, drawn to scale; the square of side~$1$ is the small one at the left end of the $4$. Every dark square except the first shares a segment
 with a smaller one. The picture shows the centre of an L-shaped region that consists of $58$ different squares.}
 
-So there is a largest $n$ for which all of the sets $\{1\},\{1,2\},\dots,\{1,\dots,n\}$ can be connected in one tiling, and it lies between $17$ and $24$. The upper bound $24$ is proved in Lean. The lower bound $17$ rests in part on a lemma of Henle and Henle.
+So there is a largest $n$ for which all of the sets $\{1\},\{1,2\},\dots,\{1,\dots,n\}$ can be connected in one tiling, and it lies between $17$ and $24$. Both bounds are proved in Lean.
 
 \parttitle{1}{Integer positions are enough}
 Denote the lower left corner of the square of side $s$ by $(x_s,y_s)$. Suppose that a tiling contains the sides $1,\dots,25$ and that $1,\dots,n$ are connected for every $n\le25$. Then each of the squares $2,\dots,25$ touches a smaller one.
@@ -68,14 +68,37 @@ Two other programs, with separately written code, had searched for the same cont
 
 \textit{Proof of Theorem 2.}\ The list below gives $58$ different squares, shown in Figure~3. Among them are $1,\dots,17$, and each of $2,\dots,17$ shares a segment with a smaller one. They lie without overlap in the rectangle $[-1453,602]\times[-757,786]$, outside its lower right corner $(525,602]\times[-757,163)$. Their total area is the area of this L-shaped region, so they fill it. Lean has checked all these facts about the list.
 
-It remains to complete the region to a tiling of the plane, and here we use the method of Henle and Henle. They proved that an L-shaped region tiled by different squares can be surrounded by larger different squares so that a rectangle results \href{\hhb\#page=4}{[2, Lemma~2.2]}. Next to this rectangle put the smallest square not used so far, in turn on its right, upper, left and lower side. This square is shorter than the side it is put on, so the outline is again an~L, and it is completed in the same way.
-The rectangles grow in all four directions and cover the plane. No side is used twice, because the added squares are larger than all earlier ones, and every side is used, because the smallest missing one always comes next. This is how Henle and Henle tile the plane with one square of each side~\cite{1,2}. \pmark
+{\small\raggedright\emergencystretch=3em \input{list}\par}
+
+Here $s\,@\,x,y$ is the square of side $s$ with lower left corner $(x,y)$.
 
 \fig{3}{\input{fig-ell}}{The $58$ squares of Theorem~2, drawn to scale. They fill a rectangle of $2055\times1543$ except for its lower right corner (dashed), a gap of $77\times920$. The small frame shows the part that Figure~1 enlarges. Sides above $100$ are labelled.}
 
-{\small\raggedright\emergencystretch=3em \input{list}\par}
+It remains to complete the region to a tiling of the plane. We first add larger squares until the gap at the corner is large enough to be filled, and then build outwards from the resulting rectangle.
 
-Here $s\,@\,x,y$ is the square of side $s$ with lower left corner $(x,y)$. The example was found by a beam search that adds larger squares to a connected set until the outline is an~L. For $18$, $19$, $20$, $22$ and $24$ squares the same search did not finish. This is no evidence of an obstruction.
+\emph{Rounds of four squares.} Write the region as a rectangle of width $b+d$ and height $c+e$ without its lower right corner of width $d$ and height $c$. Here $(b,c,d,e)=(1978,920,77,623)$. Put one square on each complete side, as in Figure~4: on the left a square of side $c+e$, on the top one of side $b+c+d+e$, on the bottom one of side $b+c+e$, and on the right, above the gap, one of side $b+c+d+2e$. The new region has the same shape, with
+\[ (b',c',d',e')=(b+c+e,\;b+2c+e,\;b+c+2d+2e,\;b+c+d+2e). \]
+If all earlier sides are smaller than $c+e$, the four new sides are different and larger than all earlier ones, and they are smaller than $c'+e'$. At the start the largest side is $852$ and $c+e=1543$. So the round can be repeated any number of times. It more than doubles $c$. If $d$ is at most $4b$, $4c$ and $4e$, then so is $d'$ for the new values, since $2d\le3b+3c+2e$. Moreover $c'\le2d'$ after every round.
+
+\emph{Filling the gap.} The filling lemma of \cite[Lemma~1]{3} says: if $N$ is large enough, then $k$ rectangles with sides between $N/4$ and $4N$ can be tiled at once by squares whose sides are all different and avoid a given finite set $X$, provided that $|X|+16kN^{1/100}\le N^{97/100}$. After $j$ rounds the gap has height $N=c'\ge2^{j-1}$ and a width between $N/2$ and $4N$, but only $58+4j$ sides have been used. So for large $j$ the lemma, with $k=1$ and the used sides as $X$, fills the gap with new different squares. The result is a rectangle.
+
+\emph{From the rectangle to the plane.} Let the rectangle have width $w$ and height $h$, and let $m$ be the smallest side not used so far. For large $N$ put four rectangles round it like a pinwheel, two of width $N$ and height $h+N$ and two of width $w+N$ and height $N$, so that a rectangle of width $w+2N$ and height $h+2N$ results. Place the square of side $m$ in the middle of the first of the four, up to rounding, and divide the rest of it into four rectangles that go round this square in the same way. Now seven rectangles remain. For large $N$ their sides lie between $N/4$ and $4N$, so the filling lemma tiles them with different squares that have not been used and are not $m$. Repeat this step. The rectangles grow by at least $1$ in all four directions, so they cover the plane, and the squares already placed keep their places. No side is used twice, and every side is used, because the smallest missing one always comes next. \pmark
+
+\fig{4}{\begin{tikzpicture}[x=3.1mm,y=3.1mm,font=\sffamily\small]
+  \filldraw[fill=jade!80,draw=white,line width=.8pt] (0,0)--(5,0)--(5,3)--(7,3)--(7,5)--(0,5)--cycle;
+  \draw[clay,line width=.8pt] (-5,0) rectangle ++(5,5) (-5,5) rectangle ++(12,12) (-5,-10) rectangle ++(10,10) (7,3) rectangle ++(14,14);
+  \draw[clay,line width=.8pt,densely dashed] (5,-10)--(21,-10)--(21,3);
+  \draw[muted,line width=.5pt,densely dashed] (5,0)--(7,0)--(7,3);
+  \node[text=clay] at (-2.5,2.5) {$c+e$};
+  \node[text=clay] at (1,11) {$b+c+d+e$};
+  \node[text=clay] at (0,-5) {$b+c+e$};
+  \node[text=clay] at (14,10) {$b+c+d+2e$};
+  \node[text=clay] at (13,-4.5) {new gap, $d'\times c'$};
+\end{tikzpicture}}{One round, for $(b,c,d,e)=(5,3,2,2)$. The dark region is a rectangle without its lower right corner. After four more squares the region has this shape again.}
+
+\textbf{Earlier method.} Henle and Henle proved that every L-shaped region tiled by different squares can be surrounded by larger different squares so that a rectangle results \href{\hhb\#page=4}{[2, Lemma~2.2]}, and used this to tile the plane with one square of each side~\cite{1,2}. Version~1 of this paper quoted their lemma at this point. The proof above replaces it by the rounds and the filling lemma, which was already proved in Lean.
+
+The $58$ squares were found by a beam search that adds larger squares to a connected set until the outline is an~L. For $18$, $19$, $20$, $22$ and $24$ squares the same search did not finish. This is no evidence of an obstruction.
 
 \subsection*{Open questions}
 What is the largest $n$ for which Theorem~2 holds? Is there a tiling with one square of each side in which $1,\dots,n$ are connected for infinitely many $n$, or for all $n$ from some point on? Theorem~1 does not answer this: after the first failure the next squares may lie far apart, and the search says nothing about them. A set of small squares has to leave an outside that larger
@@ -84,18 +107,20 @@ squares can fill, and one small square on a long straight side already spoils th
 The small squares can be kept \emph{close} together, however. There is a tiling with one square of each side in which, for every $n$, the squares $1,\dots,n$ lie in a square of side $O(n^{37/24})$ \cite[Theorem~4]{3}. Between them lie large ones.
 
 \parttitle{5}{What is verified}
-Lean~4 with Mathlib has checked Theorem~1 completely, for squares at real positions. The file \lean{Check.lean} states it with closed squares in the plane and repeats all definitions, so that the statement can be read without the rest.
+Lean~4 with Mathlib has checked Theorems~1 and~2 completely. In Theorem~1 the squares lie at arbitrary real positions; the tiling of Theorem~2 has integer corners. The file \lean{Check.lean} states both with closed squares in the plane and repeats all definitions, so that the statements can be read without the rest.
 \begin{leantable}
 \lean{not_connected}&Theorem 1\\
 \lean{not_connected_by_segments}&segment contact\\
 \lean{union_not_connected}&union as a set\\
-\lean{ell_sides ell_mem ell_apart ell_area ell_connected}&Theorem 2, the list\\
+\lean{seventeen_connected}&Theorem 2\\
 \end{leantable}
-The facts about the list are in \lean{ConnectedSquares/Example.lean}. All of these statements depend only on the standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. In particular the certificates are evaluated by the kernel of Lean and not by compiled code.
+The facts about the list of $58$ squares are in \lean{ConnectedSquares/Example.lean}, and its completion to the plane is in the folder \lean{ConnectedPlane}. All of these statements depend only on the standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. In particular the certificates are evaluated by the kernel of Lean and not by compiled code.
 
-\textbf{Not in Lean.} The last step of Theorem~2, from the L-shaped region to the plane, rests on \href{\hhb\#page=4}{[2, Lemma~2.2]}, which we quote. So the bound $24$ is completely verified, and the bound $17$ only up to this step.
+\textbf{Not in Lean.} The remarks on the other search programs in Section~3 and on the beam search in Section~4 are not part of the proofs and have not been formalized.
 
-\textbf{How to reproduce it.} Lean files and paper are at \href{https://github.com/Sinity/connected-squares}{\mbox{github.com/Sinity/connected-squares}}. \texttt{lake build} checks everything, in about $7$ minutes and with $2$\,GB of memory once Mathlib is available. The certificates are part of the project, together with the program that writes them. Comparator and independent proof checkers other than Lean's own kernel have not been run yet for this version. A short program, \lean{paper/figures.py}, checks the list of Theorem~2 once more and draws Figure~3.
+\textbf{How to reproduce it.} Lean files and paper are at \href{https://github.com/Sinity/connected-squares}{\mbox{github.com/Sinity/connected-squares}}. \texttt{lake build} checks everything, in about $8$ minutes and with $4$\,GB of memory once Mathlib is available. The certificates are part of the project, together with the program that writes them. The filling lemma is copied from the Lean project of~\cite{3}. The README of the repository says which outside checkers have been run. A short program, \lean{paper/figures.py}, checks the list of Theorem~2 once more and draws Figure~3.
+
+\textbf{Changes.} New in version~2 is the complete Lean proof of Theorem~2, with a written proof of its last step. No statement has changed.
 
 \textbf{Earlier work.} We searched the web and OpenAlex and found no answer to the question since 2015. OpenAlex lists two papers that cite~\cite{2}; neither treats connectedness. We did not search MathSciNet. A search cannot prove that there is no earlier answer.
 

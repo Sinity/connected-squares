@@ -1,16 +1,14 @@
 module
 
+public import ConnectedPlane.Start
 public import ConnectedSquares
 
 /-!
 # Connected prefixes: the verified statements
 
-The three theorems are written out here, so that no definition from the proof has to be trusted.
+The theorems are written out here, so that no definition from the proof has to be trusted.
 All squares have sides parallel to the axes; nothing is claimed about tilted squares.
 Squares are named by their sides, so no side occurs twice. Positions are real numbers.
-
-The example for 17 squares is in `ConnectedSquares/Example.lean`: the list `ell` and five finite
-checks of it. Only their axioms are printed here.
 -/
 
 @[expose] public section
@@ -57,13 +55,19 @@ theorem union_not_connected (h : Tiles S x y) (hS : ∀ n ∈ Icc 1 25, n ∈ S)
     ∃ n ∈ Icc 1 25, ¬IsConnected (⋃ i ∈ Icc 1 n, square x y i) :=
   h.isTiling.exists_not_isConnected hS
 
+/-- **Seventeen squares stay together.** There is a tiling of the plane with exactly one square of
+each side `1, 2, 3, …` in which, for every `n ≤ 17`, the squares `1, …, n` are connected along
+segments of positive length. All corners have integer coordinates. -/
+theorem seventeen_connected : ∃ x y : ℕ → ℤ,
+    Tiles {n | 1 ≤ n} (fun n ↦ x n) (fun n ↦ y n) ∧
+    ∀ n ≤ 17, Connected (fun a b ↦ ∃ p q : ℝ × ℝ, p ≠ q ∧ segment ℝ p q ⊆
+      square (fun n ↦ x n) (fun n ↦ y n) a ∩ square (fun n ↦ x n) (fun n ↦ y n) b) n := by
+  obtain ⟨x, y, h, hc⟩ := ConnectedPlane.exists_tiling
+  exact ⟨x, y, ⟨h.pos, h.cover, fun m hm n hn hmn ↦ h.disjoint hm hn hmn⟩, hc⟩
+
 end ConnectedPrefixes
 
 #print axioms ConnectedPrefixes.not_connected
 #print axioms ConnectedPrefixes.not_connected_by_segments
 #print axioms ConnectedPrefixes.union_not_connected
-#print axioms ConnectedSquares.ell_sides
-#print axioms ConnectedSquares.ell_apart
-#print axioms ConnectedSquares.ell_mem
-#print axioms ConnectedSquares.ell_area
-#print axioms ConnectedSquares.ell_connected
+#print axioms ConnectedPrefixes.seventeen_connected
