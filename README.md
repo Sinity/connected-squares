@@ -1,6 +1,6 @@
 # The small squares cannot stay together
 
-[Paper (PDF)](paper/connected-squares.pdf) · [Statements with proofs: `Check.lean`](Check.lean) · [Statements only: `Challenge.lean`](Challenge.lean) · [Provenance](formalization.yaml) · [Hexagon 2612.06334](https://hexagonmath.org/2612.06334) · [Diderot](https://projectdiderot.com/papers/86f27b44-e474-49a6-bf80-5d44a7e58c04)
+[Paper (PDF)](paper/connected-squares.pdf) · [Statements with proofs: `Check.lean`](Check.lean) · [Statements only: `Challenge.lean`](Challenge.lean) · [Provenance](formalization.yaml) · [Hexagon 2612.06334](https://hexagonmath.org/2612.06334) · [Diderot](https://projectdiderot.com/papers/705c3b79-63bf-4c93-80a6-49fad7255dd0)
 
 The paper here is version 3, with the exact value 18. Versions 1 and 2 had the bounds 17 and 24.
 
